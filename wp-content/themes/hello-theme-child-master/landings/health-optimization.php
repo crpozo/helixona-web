@@ -120,10 +120,10 @@ return [
 			'type'    => 'media',
 			'id'      => 'media',
 			'variant' => 'dark',
-			'heading' => 'Inside the Irvine Clinic',
+			'heading' => 'Inside the Irvine Facility',
 			'items'   => [
 				[ 'kind' => 'video', 'slot' => 'November introductory Health Optimization video. Captions/transcript required.' ],
-				[ 'kind' => 'photo', 'slot' => 'Actual Irvine clinic photography.' ],
+				[ 'kind' => 'photo', 'slot' => 'Actual Irvine facility photography.' ],
 			],
 		],
 		[

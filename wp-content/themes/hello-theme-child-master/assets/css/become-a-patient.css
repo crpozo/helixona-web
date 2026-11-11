@@ -390,7 +390,45 @@ body.hx-become-patient { background: #FAF9F6; }
 .hxp-policy { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-left: 2px solid var(--g); background: #FFFFFF; }
 .hxp-count { align-self: flex-end; }
 
+/* Catalog card: what to expect, contraindications, in-card continue */
+.hxp-item__more p + p { margin-top: 8px; }
+.hxp-item__more strong { color: var(--ink); font-weight: 600; }
+.hxp-contra { padding: 12px 14px; border-left: 2px solid #C9A96A; background: #FFFCF4; font-size: 14px; color: var(--body); }
+.hxp-contra p { margin: 4px 0 0; }
+.hxp-contra ul { margin: 8px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; }
+.hxp-contra li::marker { color: var(--g2); }
+.hxp-item__actions { display: flex; justify-content: flex-end; padding-top: 4px; }
+.hxp-consent__info { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--body); }
+
+/* Address + ZIP, card row (expiry / CVC / billing ZIP) */
+.hxp-grid-address { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 20px; }
+.hxp-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+/* Payment methods */
+.hxp-paymethods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hxp .hxp-paymethod {
+	font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;
+	min-height: 52px; padding: 12px 14px; cursor: pointer; border-radius: 2px; border: 1px solid var(--line);
+	background: #FFFFFF; color: var(--ink); white-space: normal; transition: border-color 160ms ease, background-color 160ms ease;
+}
+.hxp .hxp-paymethod:hover { border-color: var(--g2); background: #FFFFFF; color: var(--ink); }
+.hxp .hxp-paymethod[aria-pressed="true"] { background: #FFFDF8; border-color: var(--g); box-shadow: inset 0 0 0 1px var(--g); }
+.hxp .hxp-paymethod:focus-visible { outline: 2px solid var(--g2); outline-offset: 3px; }
+.hxp-secure { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+
+/* Electronic signature */
+.hxp-sign { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border: 1px solid var(--line); background: #FFFFFF; }
+.hxp-sign__pad { position: relative; height: 160px; border: 1px solid var(--line); background: var(--bg); }
+.hxp-sign__pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.hxp-sign__hint { position: absolute; left: 20px; bottom: 34px; font-family: var(--serif); font-size: 22px; color: #B5AE9F; pointer-events: none; }
+.hxp-sign__line { position: absolute; left: 16px; right: 16px; bottom: 28px; height: 1px; background: #C9BFA9; pointer-events: none; }
+.hxp-sign__meta { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; font-size: 14px; }
+.hxp-sign__meta .hxp-link { margin-left: auto; font-size: 14px; }
+.hxp .hxp-sign__name { font-family: var(--serif); font-size: 22px; }
+
 @media (max-width: 720px) {
+	.hxp-grid-address, .hxp-grid3, .hxp-paymethods { grid-template-columns: 1fr; }
+	.hxp-item__actions .hxp-continue { width: 100%; }
 	.hxp-tabs { grid-template-columns: 1fr; }
 	.hxp .hxp-tab { border-left: 0; border-top: 1px solid var(--line); }
 	.hxp .hxp-tab:first-child { border-top: 0; }

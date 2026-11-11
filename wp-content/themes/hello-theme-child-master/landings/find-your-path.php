@@ -14,7 +14,7 @@ return [
 	'title'           => 'Find Your Path',
 	'eyebrow'         => 'How Can We Help You Today?',
 	'lead'            => [ 'slot' => 'One or two sentences: three ways to begin care at Helixona, one whole-person, root-cause philosophy.' ],
-	'seo_description' => 'Three ways to begin care at Helixona: Complex Chronic Recovery, Health Recovery and Health Optimization. A treatment-focused medical clinic in Irvine.',
+	'seo_description' => 'Three ways to begin care at Helixona: Complex Chronic Recovery, Health Recovery and Health Optimization. A treatment-focused medical facility in Irvine.',
 	'redirect_from'   => [ '/three-levels-of-care/' ],
 	'ctas'            => [
 		[ 'label' => 'Become a Patient', 'url' => '/become-a-patient/' ],
@@ -51,7 +51,7 @@ return [
 			'heading'    => 'How Care Begins',
 			'paragraphs' => [
 				[ 'slot' => 'All provider appointments are scheduled by our staff after a conversation/interview. Explain the interview and, when seeking insurance-supported care, the benefits review.' ],
-				[ 'slot' => 'Treatment-focused positioning: "We are not a primary care practice. We are a treatment-focused medical clinic." plus continuity with the patient\'s own primary care clinician.' ],
+				[ 'slot' => 'Treatment-focused positioning: "We are not a primary care practice. We are a treatment-focused medical facility." plus continuity with the patient\'s own primary care clinician.' ],
 			],
 		],
 		[
@@ -60,7 +60,7 @@ return [
 			'variant' => 'dark',
 			'heading' => 'Inside Helixona',
 			'items'   => [
-				[ 'kind' => 'video', 'slot' => 'November video: three paths / one philosophy (founder, Irvine clinic, patient experience). Captions/transcript required.' ],
+				[ 'kind' => 'video', 'slot' => 'November video: three paths / one philosophy (founder, Irvine facility, patient experience). Captions/transcript required.' ],
 			],
 		],
 		[

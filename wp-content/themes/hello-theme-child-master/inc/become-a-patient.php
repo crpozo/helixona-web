@@ -108,7 +108,7 @@ add_action( 'wp_head', function () {
 	if ( ! hx_patient_is_page() || defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) ) {
 		return;
 	}
-	echo '<meta name="description" content="' . esc_attr( 'Become a patient at Helixona: choose Chronic/Complex Recovery or Health Optimization and tell us how to reach you. A treatment-focused medical clinic in Irvine, California.' ) . '">' . "\n";
+	echo '<meta name="description" content="' . esc_attr( 'Become a patient at Helixona: choose Chronic/Complex Recovery or Health Optimization and tell us how to reach you. A treatment-focused medical facility in Irvine, California.' ) . '">' . "\n";
 }, 6 );
 
 /* --------------------------------------------------------------------------

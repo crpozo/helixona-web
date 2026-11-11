@@ -1,6 +1,6 @@
 <?php
 /**
- * Job data: Registered Nurse (Clinic · Irvine, CA)
+ * Job data: Registered Nurse (Facility · Irvine, CA)
  *
  * Loaded by page-templates/job-landing.php when a page with slug
  * "registered-nurse" (or custom field hx_job = registered-nurse) uses the
@@ -17,7 +17,7 @@ return [
 	// --- Header facts -------------------------------------------------------
 	'title'            => 'Registered Nurse (RN) – IV Infusion Therapy',
 	'bonus'            => '$2,500 Sign-On Bonus', // optional badge in the hero & sticky bar
-	'department'       => 'Clinic',
+	'department'       => 'Facility',
 	'reports_to'       => 'IV Department Manager',
 	'employment_type'  => 'Full-Time',
 	'pay'              => '$90,000 – $120,000 / year',
@@ -72,7 +72,7 @@ return [
 	],
 
 	'responsibilities' => [
-		'Start, administer, monitor, and discontinue IV infusions in accordance with provider orders, clinic policies, and the RN scope of practice.',
+		'Start, administer, monitor, and discontinue IV infusions in accordance with provider orders, facility policies, and the RN scope of practice.',
 		'Support and collaborate with Helixona’s nurses during infusion services, including patient assessment, IV access, monitoring, escalation, and clinical oversight as appropriate.',
 		'Train in Helixona’s EBOO protocols and participate in EBOO treatments once competency requirements have been completed.',
 		'Review orders, verify patient and treatment information, and follow medication-administration and safety procedures with consistency and care.',

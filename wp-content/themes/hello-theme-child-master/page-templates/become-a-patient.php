@@ -93,38 +93,77 @@ $hx_input = function ( $key, $label, $type, $autocomplete, $error, $inputmode = 
 	<?php
 };
 
-/** Simulated card field (Stripe Elements goes here). */
+/**
+ * Payment: Apple Pay / Google Pay / card, all through Stripe (simulated here).
+ * In production this block is Stripe's Express Checkout Element (wallets) + Payment Element (card).
+ */
 $hx_card_fields = function ( $prefix ) {
+	$p = esc_attr( $prefix );
 	?>
 	<div class="hxp-group hxp-group--pay">
-		<span class="hxp-label">Credit card</span>
-		<div class="hxp-field">
-			<label for="hx-<?php echo esc_attr( $prefix ); ?>card" class="hxp-label-sm">Card number</label>
-			<input id="hx-<?php echo esc_attr( $prefix ); ?>card" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="•••• •••• •••• ••••" data-hxp-input="card">
+		<span class="hxp-label">Payment method</span>
+		<div role="group" aria-label="Payment method" class="hxp-paymethods">
+			<button type="button" class="hxp-paymethod" aria-pressed="false" data-hxp-key="payMethod" data-hxp-val="apple_pay"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="currentColor"><path d="M13.2 9.6c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8-.7 0-1.7-.8-2.7-.7-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.4.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7s1.6.7 2.7.7c1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4 0 0-2.2-.8-2.2-3.4zM11.2 3.3c.6-.7 1-1.7.9-2.7-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6.9.1 1.9-.5 2.5-1.2z"></path></svg><span>Apple Pay</span></button>
+			<button type="button" class="hxp-paymethod" aria-pressed="false" data-hxp-key="payMethod" data-hxp-val="google_pay"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="#4285F4" d="M15.7 8.2c0-.6-.1-1.1-.2-1.6H8v3h4.3c-.2 1-.8 1.8-1.6 2.4v2h2.6c1.5-1.4 2.4-3.4 2.4-5.8z"></path><path fill="#34A853" d="M8 16c2.2 0 4-.7 5.3-2l-2.6-2c-.7.5-1.6.8-2.7.8-2.1 0-3.9-1.4-4.5-3.3H.8v2.1C2.1 14.2 4.9 16 8 16z"></path><path fill="#FBBC05" d="M3.5 9.5c-.2-.5-.3-1-.3-1.5s.1-1 .3-1.5V4.4H.8C.3 5.5 0 6.7 0 8s.3 2.5.8 3.6l2.7-2.1z"></path><path fill="#EA4335" d="M8 3.2c1.2 0 2.3.4 3.1 1.2l2.3-2.3C12 .8 10.2 0 8 0 4.9 0 2.1 1.8.8 4.4l2.7 2.1C4.1 4.6 5.9 3.2 8 3.2z"></path></svg><span>Google Pay</span></button>
+			<button type="button" class="hxp-paymethod" aria-pressed="false" data-hxp-key="payMethod" data-hxp-val="card"><svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="0.65" y="0.65" width="18.7" height="12.7" rx="1.5"></rect><path d="M0.65 4.5h18.7"></path></svg><span>Credit or debit card</span></button>
 		</div>
-		<div class="hxp-grid2 hxp-grid2--tight">
+		<span class="hxp-error" data-hxp-err="payMethod" hidden>Please choose a payment method.</span>
+
+		<p class="hxp-callout" data-hxp-show="payWallet" hidden><span data-hxp-bind="walletName"></span> selected. When you confirm, your <span data-hxp-bind="walletName"></span> sheet opens to approve the payment securely through Stripe.</p>
+
+		<div class="hxp-group hxp-group--pay" data-hxp-show="payCardFields" hidden>
 			<div class="hxp-field">
-				<label for="hx-<?php echo esc_attr( $prefix ); ?>exp" class="hxp-label-sm">Expiry</label>
-				<input id="hx-<?php echo esc_attr( $prefix ); ?>exp" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" data-hxp-input="exp">
+				<label for="hx-<?php echo $p; // phpcs:ignore ?>cardname" class="hxp-label-sm">Name on card</label>
+				<input id="hx-<?php echo $p; // phpcs:ignore ?>cardname" class="hxp-input" type="text" autocomplete="cc-name" data-hxp-input="cardName">
+				<span class="hxp-error" data-hxp-err="cardName" hidden>Please enter the name as it appears on the card.</span>
 			</div>
 			<div class="hxp-field">
-				<label for="hx-<?php echo esc_attr( $prefix ); ?>cvc" class="hxp-label-sm">Security code</label>
-				<input id="hx-<?php echo esc_attr( $prefix ); ?>cvc" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC" data-hxp-input="cvc">
+				<label for="hx-<?php echo $p; // phpcs:ignore ?>card" class="hxp-label-sm">Card number</label>
+				<input id="hx-<?php echo $p; // phpcs:ignore ?>card" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="•••• •••• •••• ••••" data-hxp-input="card">
 			</div>
+			<div class="hxp-grid3">
+				<div class="hxp-field">
+					<label for="hx-<?php echo $p; // phpcs:ignore ?>exp" class="hxp-label-sm">Expiry</label>
+					<input id="hx-<?php echo $p; // phpcs:ignore ?>exp" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" data-hxp-input="exp">
+				</div>
+				<div class="hxp-field">
+					<label for="hx-<?php echo $p; // phpcs:ignore ?>cvc" class="hxp-label-sm">Security code</label>
+					<input id="hx-<?php echo $p; // phpcs:ignore ?>cvc" class="hxp-input" type="text" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC" data-hxp-input="cvc">
+				</div>
+				<div class="hxp-field">
+					<label for="hx-<?php echo $p; // phpcs:ignore ?>billzip" class="hxp-label-sm">Billing ZIP code</label>
+					<input id="hx-<?php echo $p; // phpcs:ignore ?>billzip" class="hxp-input" type="text" inputmode="numeric" maxlength="5" autocomplete="billing postal-code" data-hxp-input="billingZip">
+				</div>
+			</div>
+			<span class="hxp-error" data-hxp-err="card" hidden>Please enter your card number, expiry and security code.</span>
+			<span class="hxp-error" data-hxp-err="billingZip" hidden>Please enter the 5-digit billing ZIP code for this card.</span>
+			<label class="hxp-check"><input type="checkbox" data-hxp-check="saveCard"><span>Save this card for future purchases</span></label>
 		</div>
-		<span class="hxp-error" data-hxp-err="card" hidden>Please enter your card details.</span>
+		<p class="hxp-secure"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="6" width="10" height="7" rx="1"></rect><path d="M3.5 6V4a2.5 2.5 0 015 0v2"></path></svg>Payments are processed securely by Stripe.</p>
 	</div>
 	<?php
 };
 
 /** Secure upload (demo: files stay in the browser, nothing is uploaded). */
-$hx_upload = function ( $key, $label ) {
+$hx_upload = function ( $key, $label, $hint = 'Image or PDF' ) {
 	?>
 	<label class="hxp-upload">
-		<input type="file" accept="image/*,application/pdf" multiple data-hxp-file="<?php echo esc_attr( $key ); ?>">
+		<input type="file" accept="image/*,application/pdf" data-hxp-file="<?php echo esc_attr( $key ); ?>" data-hxp-hint="<?php echo esc_attr( $hint ); ?>">
 		<span class="hxp-upload__icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#B99A5D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12V3M5 7l4-4 4 4"></path><path d="M3 12v3h12v-3"></path></svg></span>
-		<span class="hxp-upload__text"><span class="hxp-upload__label"><?php echo esc_html( $label ); ?></span><span class="hxp-upload__files" data-hxp-bind="files_<?php echo esc_attr( $key ); ?>">Images or PDF · front and back of card</span></span>
+		<span class="hxp-upload__text"><span class="hxp-upload__label"><?php echo esc_html( $label ); ?></span><span class="hxp-upload__files" data-hxp-bind="files_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $hint ); ?></span></span>
 	</label>
+	<?php
+};
+
+/** Insurance card, front and back (two uploads side by side). */
+$hx_insurance_card = function ( $prefix ) use ( $hx_upload ) {
+	?>
+	<div class="hxp-grid2 hxp-grid2--tight">
+		<?php
+		$hx_upload( $prefix . '_front', 'Insurance card — front' );
+		$hx_upload( $prefix . '_back', 'Insurance card — back' );
+		?>
+	</div>
 	<?php
 };
 
@@ -157,7 +196,7 @@ get_header();
 			<div class="hxp-step hxp-step--wide" data-hxp-step="path" hidden>
 				<div class="hxp-head hxp-head--path">
 					<h2 class="hxp-serif hxp-h2">What Brings You to Helixona?</h2>
-					<p class="hxp-lead hxp-measure">At Helixona, we help people actively work toward better health. <strong class="hxp-strong">We are a treatment-focused advanced medical clinic, not a primary care practice.</strong> Whether you are seeking help with chronic illness or looking to improve and protect your health, we offer different ways to begin.</p>
+					<p class="hxp-lead hxp-measure">At Helixona, we help people actively work toward better health. <strong class="hxp-strong">We are a treatment-focused advanced medical facility, not a primary care practice.</strong> Whether you are seeking help with chronic illness or looking to improve and protect your health, we offer different ways to begin.</p>
 				</div>
 				<div class="hxp-grid2" role="group" aria-label="Care path">
 					<?php
@@ -173,7 +212,7 @@ get_header();
 				<?php $hx_head( 'Healing Is a Team Effort' ); ?>
 				<div class="hxp-prose">
 					<p>At Helixona, we believe meaningful healing requires more than an office visit, a prescription, or a treatment plan written on paper. It takes a partnership.</p>
-					<p><strong>We are a treatment-focused advanced medical clinic, not a primary care practice.</strong> Our mission is to help people work toward meaningful, lasting improvements in their health.</p>
+					<p><strong>We are a treatment-focused advanced medical facility, not a primary care practice.</strong> Our mission is to help people work toward meaningful, lasting improvements in their health.</p>
 					<p>We know many of our patients have spent years searching for answers. You have seen doctors, tried treatments, and invested enormous amounts of time, energy, and hope into getting well. We understand how exhausting that journey can be.</p>
 					<p>That is why we have built a different approach to care: comprehensive investigation, individualized treatment plans, advanced therapies, education, and a care team committed to walking beside you. Healing is not something our providers can do for you alone. It is something we work toward together.</p>
 					<h3 class="hxp-serif hxp-h3">What Does Active Participation Look Like?</h3>
@@ -213,12 +252,9 @@ get_header();
 
 			<!-- ===== A3: Accessibility / travel ===== -->
 			<div class="hxp-step" data-hxp-step="a3" hidden>
-				<?php $hx_head( "Let's Make Sure Your Care Is Accessible", 'Depending on your individual treatment plan, you may be asked to visit our Irvine clinic two or three times per week. We want to make sure traveling to Helixona is manageable and safe for you.' ); ?>
+				<?php $hx_head( "Let's Make Sure Your Care Is Accessible", 'Depending on your individual treatment plan, you may be asked to visit our Irvine facility two or three times per week. We want to make sure traveling to Helixona is manageable and safe for you.' ); ?>
 				<div class="hxp-grid2">
-					<?php
-					$hx_input( 'city', 'City', 'text', 'address-level2', 'Please enter your city.' );
-					$hx_input( 'zip', 'ZIP code', 'text', 'postal-code', 'Please enter a 5-digit ZIP code.', 'numeric', ' maxlength="5"' );
-					?>
+					<?php $hx_input( 'zip', 'ZIP code', 'text', 'postal-code', 'Please enter a 5-digit ZIP code.', 'numeric', ' maxlength="5"' ); ?>
 				</div>
 				<div class="hxp-group">
 					<span id="hx-tr-label" class="hxp-label">If frequent visits are recommended, how would you manage transportation?</span>
@@ -267,14 +303,11 @@ get_header();
 					?>
 				</div>
 				<div class="hxp-group">
-					<span class="hxp-label">Insurance documents</span>
-					<p class="hxp-small">If your plan requires benefits review, please provide your insurance card and the relevant plan documents through a secure upload. If you cannot locate your Evidence of Coverage (EOC) or Summary Plan Description (SPD), our team can help you understand what is needed.</p>
-					<div role="group" aria-label="Insurance documents" class="hxp-stack">
-						<?php $hx_chips( 'docs', [ 'upload' => 'I have my insurance documents available. Upload them securely now.', 'needs_help' => 'I need help finding my coverage documents.', 'unsure' => 'I am not sure which documents apply to my plan.' ] ); ?>
-					</div>
-					<div data-hxp-show="docsUpload" hidden><?php $hx_upload( 'a5', 'Upload insurance card and EOC / SPD' ); ?></div>
+					<span class="hxp-label">Insurance card <span class="hxp-optional">(optional)</span></span>
+					<p class="hxp-small">If you have insurance, you can upload a photo of the front and back of your card. You can also skip this and share it with our team later.</p>
+					<?php $hx_insurance_card( 'a5' ); ?>
 				</div>
-				<?php $hx_sample( 'Secure upload (demo).', 'In production, documents go to encrypted, access-logged storage under a BAA. Nothing is uploaded from this preview, and records are never requested by ordinary email.' ); ?>
+				<?php $hx_sample( 'Secure upload (demo).', 'In production, card images go to encrypted, access-logged storage under a BAA. Nothing is uploaded from this preview, and records are never requested by ordinary email.' ); ?>
 			</div>
 
 			<!-- ===== A7: Find the right care (A2 option 4) ===== -->
@@ -282,7 +315,7 @@ get_header();
 				<?php $hx_head( "Let's Help You Find the Right Care" ); ?>
 				<div class="hxp-prose">
 					<p>Thank you for sharing what you are looking for.</p>
-					<p>Helixona is a treatment-focused advanced medical clinic. Our chronic recovery programs involve a collaborative approach that goes beyond occasional office visits and prescription management.</p>
+					<p>Helixona is a treatment-focused advanced medical facility. Our chronic recovery programs involve a collaborative approach that goes beyond occasional office visits and prescription management.</p>
 					<p>If you are primarily looking for ongoing medical consultations or medication management, another practice may be a better fit for your needs right now.</p>
 					<p>We want you to find care that supports you. These directories may be helpful places to begin:</p>
 				</div>
@@ -309,7 +342,7 @@ get_header();
 				<?php $hx_head( "Let's Review Your Care Options" ); ?>
 				<div class="hxp-prose">
 					<p>Thank you for sharing your insurance information.</p>
-					<p>Helixona is not currently a participating Medi-Cal provider. If Medi-Cal is your only coverage, we may not be able to provide the insurance-supported medical care you are seeking.</p>
+					<p>Helixona is not currently a participating Medi-Cal provider. If Medi-Cal is your only coverage, we may not be able to provide the medical care you are seeking.</p>
 					<p>We want you to have clear information before moving forward. You can explore providers who participate with your coverage or contact our team with questions.</p>
 				</div>
 				<div class="hxp-actions">
@@ -334,7 +367,7 @@ get_header();
 				<p class="hxp-lead hxp-measure" data-hxp-bind="catIntro"></p>
 				<div class="hxp-stack" data-hxp-catalog role="list"></div>
 				<span class="hxp-error" data-hxp-err="item" hidden>Please select a therapy, experience or bundle to continue.</span>
-				<?php $hx_sample( 'Sample catalog.', 'Names follow the Services & Tech page. Prices shown are illustrative only and are not approved; descriptions, durations, eligibility and clearance rules will load from the clinic\'s service catalog.' ); ?>
+				<?php $hx_sample( 'Sample catalog.', 'Names follow the Services & Tech page. Prices shown are illustrative only and are not approved; descriptions, what to expect, contraindications, durations, eligibility and clearance rules are drafts until confirmed by the medical team and will load from the facility\'s service catalog.' ); ?>
 				<p class="hxp-more" data-hxp-show="moreLink">Looking for something more comprehensive? <button type="button" class="hxp-link" data-hxp-provider>Explore Vitalize Programs and provider-guided Health Optimization.</button></p>
 			</div>
 
@@ -387,20 +420,47 @@ get_header();
 					$hx_input( 'email', 'Email address', 'email', 'email', 'Please enter a valid email address.', 'email' );
 					$hx_input( 'phone', 'Phone number', 'tel', 'tel', 'Please enter a phone number we can reach you at.', 'tel' );
 					$hx_input( 'dob', 'Date of birth', 'date', 'bday', 'Please enter your date of birth.' );
-					$hx_input( 'address', 'Address', 'text', 'street-address', 'Please enter your address.' );
+					?>
+				</div>
+				<div class="hxp-grid-address">
+					<?php
+					$hx_input( 'address', 'Street address', 'text', 'street-address', 'Please enter your street address.' );
+					$hx_input( 'zip', 'ZIP code', 'text', 'postal-code', 'Please enter a 5-digit ZIP code.', 'numeric', ' maxlength="5"' );
 					?>
 				</div>
 				<?php
 				$hx_card_fields( 'b1' );
-				$hx_sample( 'Simulated card field.', 'In production this is a Stripe Elements field: card data never touches Helixona servers; only the Stripe token and last four digits are stored.' );
+				$hx_sample( 'Simulated payment.', 'In production, Apple Pay, Google Pay and card payments run through Stripe: card data never touches Helixona servers; only the Stripe token and last four digits are stored. Saved cards are kept by Stripe, not by Helixona.' );
 				?>
 			</div>
 
-			<!-- ===== B2: Informed consent ===== -->
+			<!-- ===== B2: Informed consent + electronic signature ===== -->
 			<div class="hxp-step" data-hxp-step="b2" hidden>
-				<?php $hx_head( 'Informed Consent', 'Please read the consent for each service you are booking.' ); ?>
+				<?php $hx_head( 'Informed Consent', 'Please review what to expect, the contraindications and the consent for each service you are booking, then sign below.' ); ?>
 				<div class="hxp-stack" data-hxp-consents></div>
 				<span class="hxp-error" data-hxp-err="consent" hidden>Please confirm you have read each consent to continue.</span>
+
+				<div class="hxp-sign">
+					<span id="hx-sign-label" class="hxp-label">Patient signature</span>
+					<p class="hxp-small">Sign with your finger, stylus or mouse in the box below.</p>
+					<div class="hxp-sign__pad">
+						<canvas aria-labelledby="hx-sign-label" role="img" data-hxp-signpad></canvas>
+						<span class="hxp-sign__hint" aria-hidden="true" data-hxp-show="signHint">Sign here</span>
+						<span class="hxp-sign__line" aria-hidden="true"></span>
+					</div>
+					<div class="hxp-sign__meta">
+						<span><span class="hxp-row__label">Patient</span> <span class="hxp-strong" data-hxp-bind="fullName"></span></span>
+						<span><span class="hxp-row__label">Date</span> <span class="hxp-strong" data-hxp-bind="today"></span></span>
+						<button type="button" class="hxp-link" data-hxp-signclear>Clear signature</button>
+					</div>
+					<div class="hxp-field hxp-sign__typed">
+						<label for="hx-signname" class="hxp-label-sm">Can’t draw a signature? Type your full legal name instead.</label>
+						<input id="hx-signname" class="hxp-input hxp-sign__name" type="text" autocomplete="name" data-hxp-input="signName">
+					</div>
+					<label class="hxp-check"><input type="checkbox" data-hxp-check="esign"><span>I agree that my electronic signature above is the legal equivalent of my handwritten signature on the consent(s) for the services listed.</span></label>
+					<span class="hxp-error" data-hxp-err="signature" hidden>Please sign in the box above.</span>
+					<span class="hxp-error" data-hxp-err="esign" hidden>Please confirm your electronic signature to continue.</span>
+				</div>
 			</div>
 
 			<!-- ===== B3: Anything we should know? ===== -->
@@ -421,7 +481,7 @@ get_header();
 					$hx_row( 'Selection', 'itemName' );
 					$hx_row( 'Appointment', 'slotLabel' );
 					$hx_row( 'Patient', 'fullName' );
-					$hx_row( 'Card', 'cardLabel' );
+					$hx_row( 'Payment', 'cardLabel' );
 					?>
 					<div class="hxp-row"><span class="hxp-row__label" data-hxp-bind="dueLabel">Total due today</span><span class="hxp-row__value hxp-serif hxp-row__total" data-hxp-bind="itemPrice"></span></div>
 				</div>
@@ -457,7 +517,7 @@ get_header();
 					<p class="hxp-callout" data-hxp-show="toTherapies" hidden>Great — you can choose individual therapies or curated experiences directly. Continue to explore them.</p>
 				</div>
 				<div class="hxp-group">
-					<span id="hx-q3-label" class="hxp-label">Can you attend appointments at our Irvine clinic if recommended?</span>
+					<span id="hx-q3-label" class="hxp-label">Can you attend appointments at our Irvine facility if recommended?</span>
 					<div role="group" aria-labelledby="hx-q3-label" class="hxp-wrap-row">
 						<?php $hx_chips( 'hoAttend', [ 'yes' => 'Yes', 'considerations' => 'Yes, with some scheduling considerations', 'discuss' => 'I am unsure and would like to discuss this' ] ); ?>
 					</div>
@@ -485,10 +545,10 @@ get_header();
 					<?php $hx_options( 'payment', [ 'ppo_review' => [ 'PPO health insurance', 'Upload your insurance card and we will review your benefits before scheduling.' ], 'card_hold' => [ 'Credit card', 'Hold your appointment with a card on file.' ] ] ); ?>
 				</div>
 				<span class="hxp-error" data-hxp-err="payment" hidden>Please choose one option to continue.</span>
-				<div data-hxp-show="payPPO" hidden><?php $hx_upload( 'h10', 'Upload your insurance card (front and back)' ); ?></div>
+				<div data-hxp-show="payPPO" hidden><?php $hx_insurance_card( 'h10' ); ?></div>
 				<div data-hxp-show="payCard" hidden><?php $hx_card_fields( 'h10' ); ?></div>
 				<p class="hxp-small">Have other coverage? <a href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>">Ask Our Team a Question</a>.</p>
-				<?php $hx_sample( 'Demo.', 'Insurance cards go to secure storage for benefits review only; the card hold is a Stripe Elements field. Nothing is uploaded or charged from this preview.' ); ?>
+				<?php $hx_sample( 'Demo.', 'Insurance cards go to secure storage for benefits review only; Apple Pay, Google Pay and card holds run through Stripe. Nothing is uploaded or charged from this preview.' ); ?>
 			</div>
 
 			<!-- ===== Error state ===== -->

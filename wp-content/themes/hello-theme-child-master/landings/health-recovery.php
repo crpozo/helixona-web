@@ -47,7 +47,7 @@ return [
 			'type'  => 'media',
 			'id'    => 'media',
 			'items' => [
-				[ 'kind' => 'photo', 'slot' => 'Actual Helixona photography (Irvine clinic / providers).' ],
+				[ 'kind' => 'photo', 'slot' => 'Actual Helixona photography (Irvine facility / providers).' ],
 				[ 'kind' => 'photo', 'slot' => 'Actual Helixona photography.' ],
 			],
 		],

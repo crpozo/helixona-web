@@ -32,14 +32,16 @@
 	};
 	var WINDOWS = { early: [8, 0], morning: [10, 0], afternoon: [13, 30], late: [16, 0] };
 	var WINDOW_ORDER = ['early', 'morning', 'afternoon', 'late'];
+	var WALLET = { apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
 
 	var s = {
 		step: 'path', entry: 'patient', path: null, ho: 'direct',
-		readiness: null, city: '', zip: '', transport: null, payer: null, docs: null, files: {},
-		first: '', last: '', email: '', phone: '', dob: '', address: '', card: '', exp: '', cvc: '',
+		readiness: null, zip: '', transport: null, payer: null, files: {}, uploaded: {},
+		first: '', last: '', email: '', phone: '', dob: '', address: '',
+		payMethod: 'card', cardName: '', card: '', exp: '', cvc: '', billingZip: '', saveCard: false,
 		tab: null, query: '', item: null, sessions: 1,
 		slot: null, assist: false, calendar: false, prefDays: [], prefWindows: [], prefDate: '', filtered: false,
-		consents: {}, occasion: '', policy: false,
+		consents: {}, signature: false, signName: '', esign: false, occasion: '', policy: false,
 		hoGoal: null, hoInterest: null, hoAttend: null, payment: null,
 		touched: {}, attempted: {}, submitting: false, error: null, done: null, reference: ''
 	};
@@ -129,9 +131,13 @@
 		if (s.phone.replace(/\D/g, '').length < 7) { e.phone = true; }
 		if (!s.dob) { e.dob = true; }
 		if (s.address.trim().length < 5) { e.address = true; }
-		if (s.card.replace(/\D/g, '').length < 12 || !s.exp.trim() || !s.cvc.trim()) { e.card = true; }
+		if (!s.payMethod) { e.payMethod = true; }
+		if (s.payMethod === 'card') { // wallets (Apple Pay / Google Pay) collect card details in their own sheet
+			if (s.cardName.trim().length < 2) { e.cardName = true; }
+			if (s.card.replace(/\D/g, '').length < 12 || !s.exp.trim() || !s.cvc.trim()) { e.card = true; }
+			if (!/^\d{5}$/.test(s.billingZip.trim())) { e.billingZip = true; }
+		}
 		if (!s.readiness) { e.readiness = true; }
-		if (!s.city.trim()) { e.city = true; }
 		if (!/^\d{5}$/.test(s.zip.trim())) { e.zip = true; }
 		if (!s.transport) { e.transport = true; }
 		if (!s.payer) { e.payer = true; }
@@ -139,6 +145,8 @@
 		if (!s.slot && !s.assist) { e.slot = true; }
 		if (s.prefDate && isSunday(new Date(s.prefDate + 'T00:00:00'))) { e.prefDate = true; }
 		if (consentServices().some(function (x) { return !s.consents[x.id]; })) { e.consent = true; }
+		if (!s.signature && s.signName.trim().length < 2) { e.signature = true; }
+		if (!s.esign) { e.esign = true; }
 		if (!s.policy) { e.policy = true; }
 		if (!s.hoGoal) { e.hoGoal = true; }
 		if (!s.hoInterest) { e.hoInterest = true; }
@@ -146,16 +154,17 @@
 		if (!s.payment) { e.payment = true; }
 		return e;
 	}
+	var PAY_FIELDS = ['payMethod', 'cardName', 'card', 'billingZip'];
 	var STEP_FIELDS = {
-		path: ['path'], a2: ['readiness'], a3: ['city', 'zip', 'transport'], a4: ['payer'],
+		path: ['path'], a2: ['readiness'], a3: ['zip', 'transport'], a4: ['payer'],
 		a5: ['first', 'last', 'email', 'phone'], h1: ['item'], h5: ['slot'],
-		b1: ['first', 'last', 'email', 'phone', 'dob', 'address', 'card'], b2: ['consent'], b4: ['policy'],
+		b1: ['first', 'last', 'email', 'phone', 'dob', 'address', 'zip'].concat(PAY_FIELDS), b2: ['consent', 'signature', 'esign'], b4: ['policy'],
 		h9: ['hoGoal', 'hoInterest', 'hoAttend'], contact: ['first', 'last', 'email', 'phone'], h10: ['payment']
 	};
 	function stepFields(step) {
 		var f = (STEP_FIELDS[step] || []).slice();
 		if (step === 'h9' && s.hoInterest === 'therapies') { f = ['hoInterest']; }
-		if (step === 'h10' && s.payment === 'card_hold') { f.push('card'); }
+		if (step === 'h10' && s.payment === 'card_hold') { f = f.concat(PAY_FIELDS); }
 		return f;
 	}
 	function stepValid(step) {
@@ -198,16 +207,27 @@
 			first_name: s.first.trim(), last_name: s.last.trim(), email: s.email.trim(), phone: s.phone.trim(),
 			channels: [], times: [], provider: '', format: '',
 			therapy: kind === 'booking' ? itemLabel() : '',
+			payment_method: kind === 'booking' || s.payment === 'card_hold' ? s.payMethod : '', // method only, never card data
+			save_card: (kind === 'booking' || s.payment === 'card_hold') && s.payMethod === 'card' && s.saveCard,
 			slot: kind === 'booking' ? (s.assist ? 'Team to help schedule' : (slots().filter(function (x) { return x.id === s.slot; })[0] || {}).label || '') : ''
 		};
 		// Screening answers are health information → AWS only (skipped while the endpoint is off).
 		var phi = null;
 		if (kind === 'chronic') {
-			phi = { reference_id: reference, readiness: s.readiness, city: s.city.trim(), zip: s.zip.trim(), transport: s.transport, payer: s.payer, docs: s.docs };
+			phi = { reference_id: reference, readiness: s.readiness, zip: s.zip.trim(), transport: s.transport, payer: s.payer, insurance_card: { front: !!s.uploaded.a5_front, back: !!s.uploaded.a5_back } };
 		} else if (kind === 'provider') {
-			phi = { reference_id: reference, goal: s.hoGoal, interest: s.hoInterest, attend: s.hoAttend, payment: s.payment };
-		} else if (s.occasion.trim()) {
-			phi = { reference_id: reference, booking_note: s.occasion.trim(), dob: s.dob };
+			phi = { reference_id: reference, goal: s.hoGoal, interest: s.hoInterest, attend: s.hoAttend, payment: s.payment, insurance_card: s.payment === 'ppo_review' ? { front: !!s.uploaded.h10_front, back: !!s.uploaded.h10_back } : null };
+		} else {
+			// Booking: address, consent record and e-signature go to secure storage only.
+			phi = {
+				reference_id: reference, dob: s.dob, address: s.address.trim(), zip: s.zip.trim(), booking_note: s.occasion.trim(),
+				consent: {
+					services: consentServices().map(function (x) { return { id: x.id, version: x.consent_version }; }),
+					signed_at: new Date().toISOString(),
+					signature_png: s.signature ? signPad.toDataURL('image/png') : '',
+					typed_name: s.signature ? '' : s.signName.trim()
+				}
+			};
 		}
 
 		s.submitting = true;
@@ -219,8 +239,8 @@
 			s.done = kind;
 			s.reference = reference;
 			// Card fields are only part of the simulated checkout: clear them once done.
-			s.card = ''; s.exp = ''; s.cvc = '';
-			$$('[data-hxp-input="card"],[data-hxp-input="exp"],[data-hxp-input="cvc"]').forEach(function (el) { el.value = ''; });
+			s.card = ''; s.exp = ''; s.cvc = ''; s.cardName = ''; s.billingZip = '';
+			$$('[data-hxp-input="card"],[data-hxp-input="exp"],[data-hxp-input="cvc"],[data-hxp-input="cardName"],[data-hxp-input="billingZip"]').forEach(function (el) { el.value = ''; });
 			go('done');
 			if (window.gtag) { window.gtag('event', 'become_a_patient_submit', { path: path }); } // path only, no personal data
 		};
@@ -262,6 +282,29 @@
 	}
 	var TAG = { individual: 'Individual Therapy', experience: 'Curated Experience', bundle: 'Treatment Bundle' };
 
+	/* What to expect + contraindications. Experiences and bundles use their included services. */
+	function parts(it) {
+		var inc = it.includes.length ? it.includes.map(function (id) { return CAT.byId(id); }).filter(Boolean) : [];
+		return inc.length ? inc : [it];
+	}
+	function expectHtml(it) {
+		var list = parts(it);
+		if (list.length === 1) { return '<p>' + esc(list[0].what_to_expect) + '</p>'; }
+		return list.map(function (x) { return '<p><strong>' + esc(x.name) + '.</strong> ' + esc(x.what_to_expect) + '</p>'; }).join('');
+	}
+	function contraList(it) {
+		var seen = {};
+		var out = [];
+		parts(it).forEach(function (x) { (x.contraindications || []).forEach(function (c) { if (!seen[c]) { seen[c] = true; out.push(c); } }); });
+		return out;
+	}
+	function contraHtml(it) {
+		var list = contraList(it);
+		if (!list.length) { return '<div class="hxp-contra"><span class="hxp-label">Contraindications</span><p>Contraindications for this service will appear here once confirmed by our medical team. If you are pregnant, have an implanted device or a serious medical condition, please ask our team before booking.</p></div>'; }
+		return '<div class="hxp-contra"><span class="hxp-label">Contraindications</span><p>Please talk with our team before booking if any of the following apply to you:</p><ul>' +
+			list.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>';
+	}
+
 	function renderCatalog() {
 		var q = s.query.trim().toLowerCase();
 		var list = (q ? CAT.all : CAT[s.tab] || []).filter(function (it) { return it.active && matches(it, q); });
@@ -293,8 +336,11 @@
 						}).join('') + '</div></div>';
 				}
 				body = '<div class="hxp-item__more">' + inc + opts +
+					'<div><span class="hxp-label">What to expect</span>' + expectHtml(it) + '</div>' +
+					contraHtml(it) +
 					'<p><span class="hxp-label">Preparation</span><br>' + esc(it.preparation_instructions) + '</p>' +
-					'<p><span class="hxp-label">Availability</span><br>The earliest available times are shown on the next step.' + (it.category === 'experience' ? ' Your experience is booked as one arrival time.' : '') + '</p></div>';
+					'<p><span class="hxp-label">Availability</span><br>The earliest available times are shown on the next step.' + (it.category === 'experience' ? ' Your experience is booked as one arrival time.' : '') + '</p>' +
+					'<div class="hxp-item__actions"><button type="button" class="hxp-continue" data-hxp-tonext>Continue to Scheduling</button></div></div>';
 			} else if (it.clearance_tbc) {
 				body = '';
 			}
@@ -328,7 +374,9 @@
 		var wrap = $('[data-hxp-consents]');
 		wrap.innerHTML = consentServices().map(function (x) {
 			return '<div class="hxp-consent"><span class="hxp-serif hxp-consent__title">' + esc(x.name) + '</span>' +
-				'<div class="hxp-consent__text" tabindex="0">' + esc(x.consent_text) + '<br><br><span class="hxp-small">Version ' + esc(x.consent_version) + '</span></div>' +
+				'<div><span class="hxp-label">What to expect</span><p class="hxp-consent__info">' + esc(x.what_to_expect) + '</p></div>' +
+				contraHtml(x) +
+				'<div><span class="hxp-label">Consent</span><div class="hxp-consent__text" tabindex="0">' + esc(x.consent_text) + '<br><br><span class="hxp-small">Version ' + esc(x.consent_version) + '</span></div></div>' +
 				'<label class="hxp-check"><input type="checkbox" data-hxp-consent="' + esc(x.id) + '"' + (s.consents[x.id] ? ' checked' : '') + '><span>I have read and understand this consent.</span></label></div>';
 		}).join('');
 	}
@@ -391,7 +439,9 @@
 		}
 
 		// Conditional blocks
-		show('docsUpload', s.docs === 'upload');
+		show('payWallet', s.payMethod === 'apple_pay' || s.payMethod === 'google_pay');
+		show('payCardFields', s.payMethod === 'card');
+		show('signHint', !s.signature);
 		show('payPPO', s.payment === 'ppo_review');
 		show('payCard', s.payment === 'card_hold');
 		show('toTherapies', s.hoInterest === 'therapies');
@@ -406,7 +456,7 @@
 		// Screen content
 		if (s.step === 'h1') { renderCatalog(); }
 		if (s.step === 'h5') { renderSlots(); }
-		if (s.step === 'b2' && stepChanged) { renderConsents(); }
+		if (s.step === 'b2' && stepChanged) { renderConsents(); sizePad(); }
 
 		// Text bindings
 		var it = item();
@@ -418,7 +468,9 @@
 		bind('itemCoord', it && it.category === 'experience' ? ' — one arrival time, with rooms, equipment and staff coordinated.' : '.');
 		bind('itemPrice', money(itemPrice()));
 		bind('slotLabel', s.assist ? 'Our team will help you schedule' : slot ? slot.label : (s.slotLabel || '[Date and time]'));
-		bind('cardLabel', s.card.replace(/\D/g, '').length >= 4 ? '•••• ' + s.card.replace(/\D/g, '').slice(-4) : '—');
+		bind('walletName', WALLET[s.payMethod] || '');
+		bind('cardLabel', WALLET[s.payMethod] ? WALLET[s.payMethod] : s.card.replace(/\D/g, '').length >= 4 ? 'Card •••• ' + s.card.replace(/\D/g, '').slice(-4) + (s.saveCard ? ' · saved for future purchases' : '') : '—');
+		bind('today', new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }));
 		bind('policy', CAT.policy);
 		bind('occasionCount', String(s.occasion.length));
 		bind('paymentLabel', s.payment === 'ppo_review' ? 'PPO insurance · benefits review' : s.payment === 'card_hold' ? 'Credit card hold' : '—');
@@ -481,8 +533,10 @@
 
 	$$('[data-hxp-file]').forEach(function (el) {
 		el.addEventListener('change', function () {
+			var key = el.getAttribute('data-hxp-file');
 			var names = Array.prototype.map.call(el.files || [], function (f) { return f.name; });
-			s.files[el.getAttribute('data-hxp-file')] = names.length ? names.join(', ') + ' (selected — not uploaded in this preview)' : 'Images or PDF · front and back of card';
+			s.uploaded[key] = names.length > 0;
+			s.files[key] = names.length ? names.join(', ') + ' (selected — not uploaded in this preview)' : el.getAttribute('data-hxp-hint') || '';
 			render();
 		});
 	});
@@ -506,6 +560,7 @@
 			go('path');
 			return;
 		}
+		if (ev.target.closest('[data-hxp-tonext]')) { advance(); return; }
 		if (ev.target.closest('[data-hxp-clear]')) { s.query = ''; $('[data-hxp-search]').value = ''; render(); return; }
 		if (sess) { s.sessions = Number(sess.getAttribute('data-hxp-sessions')); render(); return; }
 		if (head && !head.disabled) {
@@ -533,7 +588,64 @@
 		var id = ev.target.getAttribute('data-hxp-consent');
 		if (id) { s.consents[id] = ev.target.checked; render(); }
 	});
-	$('[data-hxp-check="policy"]').addEventListener('change', function (ev) { s.policy = ev.target.checked; render(); });
+	// Checkboxes (policy, save card, e-signature agreement): the same box can live on several screens.
+	$$('[data-hxp-check]').forEach(function (el) {
+		el.addEventListener('change', function () {
+			var key = el.getAttribute('data-hxp-check');
+			s[key] = el.checked;
+			$$('[data-hxp-check="' + key + '"]').forEach(function (o) { o.checked = el.checked; });
+			render();
+		});
+	});
+
+	/* ---- B2 electronic signature pad (pointer events: mouse, finger, stylus) ---- */
+	var signPad = $('[data-hxp-signpad]');
+	var padCtx = null;
+	var drawing = false;
+	function sizePad() {
+		var r = signPad.getBoundingClientRect();
+		var dpr = window.devicePixelRatio || 1;
+		if (!r.width || (padCtx && signPad.width === Math.round(r.width * dpr) && signPad.height === Math.round(r.height * dpr))) { return; }
+		var prev = s.signature ? signPad.toDataURL() : null;
+		signPad.width = Math.round(r.width * dpr);
+		signPad.height = Math.round(r.height * dpr);
+		padCtx = signPad.getContext('2d');
+		padCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		padCtx.lineWidth = 2;
+		padCtx.lineCap = 'round';
+		padCtx.lineJoin = 'round';
+		padCtx.strokeStyle = '#080808';
+		if (prev) { var img = new Image(); img.onload = function () { padCtx.drawImage(img, 0, 0, r.width, r.height); }; img.src = prev; }
+	}
+	function padPoint(ev) { var r = signPad.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+	signPad.addEventListener('pointerdown', function (ev) {
+		sizePad();
+		if (!padCtx) { return; }
+		drawing = true;
+		if (signPad.setPointerCapture) { signPad.setPointerCapture(ev.pointerId); }
+		var pt = padPoint(ev);
+		padCtx.beginPath();
+		padCtx.moveTo(pt[0], pt[1]);
+		padCtx.lineTo(pt[0] + 0.1, pt[1] + 0.1);
+		padCtx.stroke();
+		ev.preventDefault();
+	});
+	signPad.addEventListener('pointermove', function (ev) {
+		if (!drawing) { return; }
+		var pt = padPoint(ev);
+		padCtx.lineTo(pt[0], pt[1]);
+		padCtx.stroke();
+		ev.preventDefault();
+	});
+	var endStroke = function () { if (drawing) { drawing = false; s.signature = true; s.touched.signature = true; render(); } };
+	signPad.addEventListener('pointerup', endStroke);
+	signPad.addEventListener('pointercancel', endStroke);
+	function clearPad() {
+		if (padCtx) { padCtx.clearRect(0, 0, signPad.width, signPad.height); }
+		s.signature = false;
+	}
+	$('[data-hxp-signclear]').addEventListener('click', function () { clearPad(); render(); });
+	window.addEventListener('resize', function () { if (s.step === 'b2') { sizePad(); } });
 
 	// A7 "Reconsider My Options" → A2
 	$$('[data-hxp-goto]').forEach(function (b) {
@@ -551,7 +663,9 @@
 	$('[data-hxp-restart]').addEventListener('click', function () {
 		s.step = s.entry === 'book' ? 'h1' : 'path'; s.done = null; s.submitting = false; s.error = null; s.attempted = {};
 		s.item = null; s.slot = null; s.assist = false; s.consents = {}; s.policy = false; s.occasion = '';
-		$('[data-hxp-check="policy"]').checked = false;
+		s.esign = false; s.signName = ''; clearPad();
+		$$('[data-hxp-check="policy"],[data-hxp-check="esign"]').forEach(function (el) { el.checked = false; });
+		$$('[data-hxp-input="signName"]').forEach(function (el) { el.value = ''; });
 		render(true);
 	});
 
