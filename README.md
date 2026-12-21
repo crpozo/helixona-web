@@ -10,6 +10,8 @@ WordPress child theme for helixona.com (parent theme: Hello Elementor).
   - `assets/js/become-a-patient-catalog.js`: service catalog (sample data until the clinic catalog is connected)
   - `assets/js/become-a-patient-api.js`: submission (contact → WordPress, health answers → AWS only)
   - `inc/become-a-patient.php`: page setup, AJAX handler and e-mails
+  - `inc/soli-widget.php`, `assets/js/soli-widget.js`, `assets/css/soli-widget.css`: Soli on the website (the golden sphere, bottom right; on by default on the development site only, Settings → Reading)
+- `infra/soli-web/`: Soli's service for the website (AWS Lambda `helixona-soli-web`): `deploy.sh` for AWS CloudShell, `node test.mjs` to check it, `node local.mjs` to try the widget without AWS, `node build-knowledge.mjs` to refresh the shipped copy of the site's text
 - `local-wp/`: Docker setup to run WordPress locally with the theme mounted
 
 ## Run locally
@@ -19,6 +21,21 @@ cd local-wp && docker compose up -d
 ```
 
 Then open http://localhost:8080.
+
+## Deploy
+
+Each branch publishes itself. The web server reads this repo every minute and copies the theme to the site of the branch that changed:
+
+| Branch | Site |
+|---|---|
+| `development` | https://helixona.com/development/ |
+| `staging` | https://helixona.com/staging/ |
+| `main` | https://helixona.com/ (live) |
+
+- One-time setup on the server, as the site's cPanel user: `curl -fsSL https://raw.githubusercontent.com/crpozo/helixona-web/main/deploy/install.sh | bash`
+- Log: `~/helixona-deploy/deploy.log`. A commit with a PHP syntax error is refused and the site stays as it was.
+- Undo a deploy: revert the commit, or restore the previous theme from `~/helixona-deploy/backups/` (the last 10 per site are kept).
+- Only the theme folder is deployed. Content edited inside WordPress lives in each site's database.
 
 ## Entry points
 

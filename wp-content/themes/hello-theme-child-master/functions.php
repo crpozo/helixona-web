@@ -43,6 +43,12 @@ function hello_elementor_child_scripts_styles() {
 }
 add_action( 'wp_enqueue_scripts', 'hello_elementor_child_scripts_styles', 20 );
 
+/** Browser chrome (phone status bar / toolbar tint where the browser supports it) in the header's black. */
+add_action( 'wp_head', function () {
+	echo '<meta name="theme-color" content="#000000">' . "
+";
+}, 2 );
+
 /**
  * Navigation polish (mobile drawer rebuild + desktop dropdown styling), site-wide.
  */
@@ -460,6 +466,7 @@ add_action('wp_footer', function () {
     ?>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
+        if (window.HX_BOOKING_JS) return; // the Booking page now runs assets/js/booking.js
         const searchInput = document.getElementById('service-search');
         const servicesGrid = document.querySelector('.mft-services-grid');
         const serviceCards = servicesGrid ? servicesGrid.querySelectorAll('.mft-service-card') : [];
@@ -1228,7 +1235,9 @@ function hx_job_print_schema() {
 			'@type'   => 'Place',
 			'address' => [
 				'@type'           => 'PostalAddress',
+				'streetAddress'   => $s['street'] ?? '',
 				'addressLocality' => $s['locality'],
+				'postalCode'      => $s['postal_code'] ?? '',
 				'addressRegion'   => $s['region'],
 				'addressCountry'  => $s['country'],
 			],
@@ -1292,6 +1301,10 @@ define( 'HX_SERVICE_TEMPLATE', 'page-templates/service-page.php' );
 require_once get_stylesheet_directory() . '/inc/website-2026.php';
 // Become a Patient page + intake form (replaces the Typeform link).
 require_once get_stylesheet_directory() . '/inc/become-a-patient.php';
+// Community Calendar page + "Community Events" in WP Admin (Nov 2026).
+require_once get_stylesheet_directory() . '/inc/community-calendar.php';
+require_once get_stylesheet_directory() . '/inc/holiday-popup.php';
+require_once get_stylesheet_directory() . '/inc/soli-widget.php';
 
 function hx_service_is_page() {
 	return is_page() && is_page_template( HX_SERVICE_TEMPLATE );
@@ -1800,10 +1813,16 @@ add_filter( 'wp_mail', function ( $args ) {
 /** 1) One-time rewrite of every Elementor form's e-mail settings. */
 function hx_cu_fix_elementor_form_recipients() {
 	global $wpdb;
-	$rows = $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_elementor_data' AND meta_value LIKE '%karmasnack%'" );
+	// Never revisions: update_post_meta() on a revision ID writes to its PARENT, so an old revision that still
+	// has a karmasnack address would overwrite the live page with that revision's (outdated) content.
+	$where = "FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_elementor_data' AND pm.meta_value LIKE '%karmasnack%' AND p.post_type <> 'revision' AND p.post_status NOT IN ( 'inherit', 'trash', 'auto-draft' )";
+	$rows  = $wpdb->get_results( "SELECT pm.post_id, pm.meta_value {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL
 	$log  = (array) get_option( 'hx_forms_rewritten', [] );
 
 	foreach ( (array) $rows as $row ) {
+		if ( wp_is_post_revision( $row->post_id ) ) {
+			continue; // belt and braces (see the query above)
+		}
 		$data = json_decode( $row->meta_value, true );
 		if ( ! is_array( $data ) ) {
 			continue;
@@ -1843,8 +1862,9 @@ function hx_cu_fix_elementor_form_recipients() {
 	update_option( 'hx_forms_rewritten', array_values( array_unique( $log ) ) );
 	hx_cu_flush_elementor();
 
-	$left = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_elementor_data' AND meta_value LIKE '%karmasnack%'" );
-	return 0 === $left;
+	// Done once every live document has been walked. Addresses left in other settings (not e-mail fields) or in
+	// old revisions are not this update's business; retrying every hour for them is what used to revert pages.
+	return true;
 }
 add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['forms:no-karmasnack'] = 'hx_cu_fix_elementor_form_recipients';

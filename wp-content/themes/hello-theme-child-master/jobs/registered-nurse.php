@@ -23,6 +23,7 @@ return [
 	'pay'              => '$90,000 – $120,000 / year',
 	'location'         => 'Irvine, CA',
 	'date_posted'      => '2026-10-13',
+	'valid_through'    => '2027-04-13T23:59:59-07:00', // Google for Jobs drops the listing after this; extend it if still hiring
 
 	// --- Page & form --------------------------------------------------------
 	'auto_create_page'       => true,       // creates /registered-nurse/ with the Job Landing template
@@ -43,7 +44,9 @@ return [
 		'salary_min'      => 90000,
 		'salary_max'      => 120000,
 		'currency'        => 'USD',
+		'street'          => '114 Pacifica, Suite 150',
 		'locality'        => 'Irvine',
+		'postal_code'     => '92618',
 		'region'          => 'CA',
 		'country'         => 'US',
 		'org_name'        => 'Helixona',

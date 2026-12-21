@@ -226,6 +226,61 @@ function hx_landing_redirects() {
 }
 add_action( 'template_redirect', 'hx_landing_redirects', 1 );
 
+/**
+ * Pages that the redirects above (and hx_service_redirects() in functions.php) send elsewhere with a 301.
+ * They stay published (so the old address keeps working) but are left out of the sitemaps: search engines
+ * should only be given the new pages. Uses the same test as the redirects: the page's own address must be
+ * the retired one and the new page must be published, so nothing is hidden that still shows its own content.
+ *
+ * @return int[]
+ */
+function hx_redirected_page_ids() {
+	static $ids = null;
+	if ( null !== $ids ) {
+		return $ids;
+	}
+	$ids  = [];
+	$map  = []; // retired path => new page slug
+	$list = function_exists( 'hx_service_get_services' ) ? hx_service_get_services() : [];
+	foreach ( $list as $slug => $svc ) {
+		foreach ( (array) ( $svc['redirect_from'] ?? [] ) as $old ) {
+			$map[ $old ] = $slug;
+		}
+	}
+	if ( hx_nav_2026_on() ) {
+		foreach ( hx_landing_get_all() as $slug => $lp ) {
+			foreach ( (array) ( $lp['redirect_from'] ?? [] ) as $old ) {
+				$map[ $old ] = $slug;
+			}
+		}
+	}
+	foreach ( $map as $old => $slug ) {
+		$old  = trailingslashit( '/' . trim( $old, '/' ) );
+		$page = get_page_by_path( trim( $old, '/' ), OBJECT, 'page' );
+		if ( ! $page || 'publish' !== $page->post_status ) {
+			continue;
+		}
+		$path   = trailingslashit( '/' . trim( (string) wp_parse_url( get_permalink( $page ), PHP_URL_PATH ), '/' ) );
+		$target = hx_service_page_url( $slug );
+		if ( $path === $old && $target && untrailingslashit( (string) wp_parse_url( $target, PHP_URL_PATH ) ) !== untrailingslashit( $old ) ) {
+			$ids[] = (int) $page->ID;
+		}
+	}
+	return $ids;
+}
+
+/* Yoast SEO sitemaps. */
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', function ( $ids ) {
+	return array_values( array_unique( array_merge( (array) $ids, hx_redirected_page_ids() ) ) );
+} );
+/* WordPress's own sitemaps (when Yoast is off). */
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'page' === $post_type && hx_redirected_page_ids() ) {
+		$args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? [] ), hx_redirected_page_ids() );
+	}
+	return $args;
+}, 10, 2 );
+
 /* --------------------------------------------------------------------------
    Header menu 2026: built once from nav/main-2026.php as a NEW menu (the old
    one is left untouched as a backup), then assigned to the theme's header
@@ -532,7 +587,8 @@ function hx_cu_header_book_treatment() {
 	} );
 }
 add_filter( 'hx_content_updates', function ( $updates ) {
-	if ( hx_nav_2026_on() ) {
+	// Only with the new form live (inc/become-a-patient.php); otherwise "Book Now" keeps its /booking/ link.
+	if ( hx_nav_2026_on() && function_exists( 'hx_patient_form_on' ) && hx_patient_form_on() ) {
 		$updates['nav:book-a-treatment'] = 'hx_cu_header_book_treatment';
 	}
 	return $updates;
@@ -625,6 +681,173 @@ add_filter( 'hx_content_updates', function ( $updates ) {
 	return $updates;
 } );
 
+/* --------------------------------------------------------------------------
+   Booking directory: new modalities (Dec 2026 request) — Hydrogen Nano Bath,
+   Salt Therapy and Oxygen Nano Bath. Added once, after the last card of the
+   booking page's HTML widget, in the same markup as the existing cards
+   ("Call to Book" until an online calendar exists for them).
+   The same pass sets the photos the facility sent for four cards (theme files in
+   assets/img/booking/): the two nano baths, and the Chronic Illness Office Visit and
+   Functional Neuro Exam cards (the screens in those two photos are blurred).
+   Nothing else in the existing cards is touched.
+   -------------------------------------------------------------------------- */
+
+/** Photos kept in the theme (assets/img/booking/). The "?v=" changes only when a photo is replaced. */
+function hx_booking_img( $file ) {
+	return get_stylesheet_directory_uri() . '/assets/img/booking/' . $file . '?v=1';
+}
+
+/** Card title (lowercase, as printed in its <h3>) => photo. */
+function hx_booking_card_images() {
+	return [
+		'chronic illness office visit' => hx_booking_img( 'chronic-illness-office-visit.webp' ),
+		'functional neuro exam'        => hx_booking_img( 'functional-neuro-exam.webp' ),
+		'hydrogen nano bath'           => hx_booking_img( 'hydrogen-nano-bath.webp' ),
+		'oxygen nano bath'             => hx_booking_img( 'oxygen-nano-bath.webp' ),
+	];
+}
+
+function hx_booking_new_modalities() {
+	$up = wp_upload_dir();
+	$up = trailingslashit( $up['baseurl'] );
+	return [
+		'hydrogen-nano-bath' => [
+			'title' => 'Hydrogen Nano Bath',
+			'cats'  => 'water-salt',
+			'img'   => hx_booking_img( 'hydrogen-nano-bath.webp' ),
+			'text'  => 'A warm, full-body soak in water infused with hydrogen nanobubbles, delivered through the skin without IVs or inhalation.',
+			'more'  => home_url( '/nano-oxygen-and-hydrogen-bathsa-coming-january-2026/' ),
+		],
+		'salt-therapy'       => [
+			'title' => 'Salt Therapy',
+			'cats'  => 'water-salt',
+			'img'   => $up . '2025/08/Halo-Therapy-Salt-Room-768x432.webp',
+			'text'  => 'Relax in our salt room while a halo generator disperses fine, medical-grade salt particles into the air you breathe.',
+			'more'  => home_url( '/halo-therapy-salt-room/' ),
+		],
+		'oxygen-nano-bath'   => [
+			'title' => 'Oxygen Nano Bath',
+			'cats'  => 'water-salt',
+			'img'   => hx_booking_img( 'oxygen-nano-bath.webp' ),
+			'text'  => 'A warm, full-body soak in water infused with oxygen nanobubbles, delivered through the skin without IVs or inhalation.',
+			'more'  => home_url( '/nano-oxygen-and-hydrogen-bathsa-coming-january-2026/' ),
+		],
+	];
+}
+
+/** Adds the cards that are not there yet; returns the HTML unchanged if it has no cards or already has them all. */
+function hx_booking_add_cards( $html ) {
+	$last = strrpos( $html, '<div class="mft-service-card"' );
+	if ( false === $last ) {
+		return $html;
+	}
+	// End of the last card: the close of its button box, then its own close.
+	if ( ! preg_match( '#<div class="mft-btn-box">.*?</div>\s*</div>#s', $html, $m, PREG_OFFSET_CAPTURE, $last ) ) {
+		return $html;
+	}
+	$at    = $m[0][1] + strlen( $m[0][0] );
+	$cards = '';
+	foreach ( hx_booking_new_modalities() as $key => $c ) {
+		if ( false !== strpos( $html, 'data-hx-card="' . $key . '"' ) ) {
+			continue;
+		}
+		$cards .= "\n\n    " . '<div class="mft-service-card" data-category="' . esc_attr( $c['cats'] ) . '" data-hx-card="' . esc_attr( $key ) . '">'
+			. "\n      " . '<img decoding="async" src="' . esc_url( $c['img'] ) . '" alt="' . esc_attr( $c['title'] ) . '" />'
+			. "\n      " . '<h3>' . esc_html( $c['title'] ) . '</h3>'
+			. "\n      " . '<p>' . esc_html( $c['text'] ) . '</p>'
+			. "\n      " . '<div class="mft-btn-box">'
+			. "\n          " . '<a href="tel:9492572644" class="mft-btn">Call to Book</a>'
+			. "\n          " . '<a href="' . esc_url( $c['more'] ) . '" class="mft-btn mft-secondary">Learn More</a>'
+			. "\n      " . '</div>'
+			. "\n    " . '</div>';
+	}
+	return '' === $cards ? $html : substr( $html, 0, $at ) . $cards . substr( $html, $at );
+}
+
+/**
+ * Points the photo of the cards listed in hx_booking_card_images() at the theme file and sets its alt text
+ * to the card title. Cards are matched by their exact title; a card that already has the photo is left alone.
+ */
+function hx_booking_set_images( $html ) {
+	$images = hx_booking_card_images();
+	return preg_replace_callback(
+		'#(<div class="mft-service-card"[^>]*>\s*)(<img\b[^>]*>)((?:(?!<div class="mft-service-card").)*?<h3\b[^>]*>(.*?)</h3>)#s',
+		function ( $m ) use ( $images ) {
+			$title = trim( html_entity_decode( wp_strip_all_tags( $m[4] ), ENT_QUOTES, 'UTF-8' ) );
+			$key   = strtolower( $title );
+			if ( ! isset( $images[ $key ] ) ) {
+				return $m[0];
+			}
+			$img = $m[2];
+			$img = preg_match( '#\ssrc=(["\']).*?\1#', $img )
+				? preg_replace( '#(\ssrc=)(["\']).*?\2#', '$1"' . esc_url( $images[ $key ] ) . '"', $img, 1 )
+				: preg_replace( '#^<img\b#', '<img src="' . esc_url( $images[ $key ] ) . '"', $img, 1 );
+			$img = preg_match( '#\salt=(["\']).*?\1#', $img )
+				? preg_replace( '#(\salt=)(["\']).*?\2#', '$1"' . esc_attr( $title ) . '"', $img, 1 )
+				: preg_replace( '#\s*/?>$#', ' alt="' . esc_attr( $title ) . '" />', $img, 1 );
+			$img = preg_replace( '#\s(?:srcset|sizes)=(["\']).*?\1#', '', $img ); // would still point at the old photo
+			return $m[1] . $img . $m[3];
+		},
+		$html
+	) ?? $html;
+}
+
+function hx_cu_booking_new_modalities() {
+	$page = get_page_by_path( 'booking', OBJECT, 'page' );
+	if ( ! $page ) {
+		return true; // nothing to do on this install
+	}
+	$raw  = get_post_meta( $page->ID, '_elementor_data', true );
+	$data = is_string( $raw ) ? json_decode( $raw, true ) : null;
+	if ( ! is_array( $data ) ) {
+		return ! $raw;
+	}
+	$changed = false;
+	$walk    = function ( &$nodes ) use ( &$walk, &$changed ) {
+		foreach ( $nodes as &$node ) {
+			$html = $node['settings']['html'] ?? null;
+			if ( is_string( $html ) && false !== strpos( $html, 'mft-service-card' ) ) {
+				$new = hx_booking_set_images( hx_booking_add_cards( $html ) );
+				if ( $new !== $html ) {
+					$node['settings']['html'] = $new;
+					unset( $node['htmlCache'] );
+					$changed = true;
+				}
+			}
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$walk( $node['elements'] );
+			}
+		}
+	};
+	$walk( $data );
+	if ( $changed ) {
+		update_post_meta( $page->ID, '_elementor_data', wp_slash( wp_json_encode( $data ) ) );
+		delete_post_meta( $page->ID, '_elementor_css' );
+		delete_post_meta( $page->ID, '_elementor_element_cache' );
+		hx_cu_flush_elementor();
+	}
+	return true;
+}
+add_filter( 'hx_content_updates', function ( $updates ) {
+	if ( hx_nav_2026_on() ) {
+		$updates['booking:new-modalities-2026-12'] = 'hx_cu_booking_new_modalities';
+	}
+	return $updates;
+} );
+
+/**
+ * Booking page look and behaviour (Dec 2026 redesign): assets/css/booking.css restyles the page's
+ * HTML widget; assets/js/booking.js makes search and filters work together. No change to the content.
+ */
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! is_page( 'booking' ) ) {
+		return;
+	}
+	$dir = get_stylesheet_directory_uri();
+	wp_enqueue_style( 'hx-booking', $dir . '/assets/css/booking.css', [ 'hello-elementor-child-style' ], hx_asset_ver( 'assets/css/booking.css' ) );
+	wp_enqueue_script( 'hx-booking', $dir . '/assets/js/booking.js', [], hx_asset_ver( 'assets/js/booking.js' ), true );
+}, 40 );
+
 /**
  * Booking page, front end: hide filters with no cards yet, and open a filter
  * from the URL (/booking/?filter=frequency-energy) — used by search results.
@@ -637,6 +860,7 @@ add_action( 'wp_footer', function () {
 	?>
 	<script>
 	document.addEventListener('DOMContentLoaded', function () {
+		if (window.HX_BOOKING_JS) { return; } // assets/js/booking.js does this now
 		setTimeout(function () {
 			var cards = document.querySelectorAll('.mft-services-grid .mft-service-card');
 			var buttons = document.querySelectorAll('.mft-filters .filter-btn');

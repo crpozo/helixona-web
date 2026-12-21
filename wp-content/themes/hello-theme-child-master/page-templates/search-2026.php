@@ -18,6 +18,9 @@ $hx_best = $hx_q ? hx_search_best_matches( $hx_q ) : [];
 $hx_results = [];
 if ( $hx_q ) {
 	$hx_skip  = array_filter( wp_list_pluck( $hx_best, 'id' ) );
+	if ( function_exists( 'hx_patient_preview_id' ) && hx_patient_preview_id() ) {
+		$hx_skip[] = hx_patient_preview_id(); // the /new-intake/ preview is never listed
+	}
 	$hx_query = new WP_Query( [
 		's'                   => $hx_q,
 		'post_type'           => [ 'page', 'post' ],

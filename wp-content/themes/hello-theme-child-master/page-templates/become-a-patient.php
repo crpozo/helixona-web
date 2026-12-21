@@ -173,10 +173,17 @@ $hx_ext           = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0
 
 get_header();
 ?>
-<main id="content" class="hxp" data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-token="<?php echo esc_attr( hx_job_token( HX_PATIENT_SLUG ) ); ?>" data-phi-endpoint="<?php echo esc_url( $hx_phi ); ?>" data-mode="<?php echo ( defined( 'HX_PATIENT_MOCKUP' ) && HX_PATIENT_MOCKUP ) ? 'mockup' : 'live'; ?>">
+<main id="content" class="hxp" data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-token="<?php echo esc_attr( hx_job_token( HX_PATIENT_SLUG ) ); ?>" data-phi-endpoint="<?php echo esc_url( $hx_phi ); ?>" data-mode="<?php echo ( ( defined( 'HX_PATIENT_MOCKUP' ) && HX_PATIENT_MOCKUP ) || ( function_exists( 'hx_patient_is_preview' ) && hx_patient_is_preview() ) ) ? 'mockup' : 'live'; ?>">
 
 	<section id="become-a-patient-form" aria-label="Become a Patient form" class="hxp-section">
 		<div class="hxp-shell" data-hxp-shell>
+
+			<?php if ( function_exists( 'hx_patient_is_preview' ) && hx_patient_is_preview() ) : ?>
+				<div class="hxp-sample" role="note" style="margin-bottom:28px;">
+					<span class="hxp-sample__dot" aria-hidden="true"></span>
+					<p><strong>Preview of the new intake.</strong> This page is a demonstration of the upcoming Become a Patient and booking flow. Nothing you enter here is sent, uploaded or charged. To become a patient today, please use the <a href="<?php echo esc_url( HX_PATIENT_TYPEFORM ); ?>">current intake form</a>.</p>
+				</div>
+			<?php endif; ?>
 
 			<noscript><p class="hxp-lead">This form needs JavaScript. Please call us at <a href="tel:9492572644">(949) 257-2644</a> and we’ll guide you to the right next step.</p></noscript>
 
@@ -275,14 +282,14 @@ get_header();
 						$hx_chips(
 							'payer',
 							[
-								'ppo'                => 'PPO health insurance',
+								// medicare_medical and hmo_medical → Medi-Cal note (A8); hmo → HMO note (A8 HMO).
+								'ppo'                => 'PPO Health Insurance',
 								'medicare'           => 'Original Medicare',
 								'medicare_advantage' => 'Medicare Advantage',
-								'medicare_medical'   => 'Medicare with Medi-Cal or another secondary plan',
-								'medical_only'       => 'Medi-Cal only',
-								'hmo_other'          => 'HMO or another insurance arrangement',
-								'self_pay'           => 'I do not have insurance / I am interested in cash-pay options',
-								'unknown'            => 'I am not sure',
+								'medicare_medical'   => 'Medicare with Medi-Cal',
+								'hmo_medical'        => 'HMO through Medi-Cal',
+								'hmo'                => 'HMO',
+								'other'              => 'Another Insurance Arrangement',
 							]
 						);
 						?>
@@ -299,7 +306,7 @@ get_header();
 					$hx_input( 'first', 'First name', 'text', 'given-name', 'Please enter your first name.' );
 					$hx_input( 'last', 'Last name', 'text', 'family-name', 'Please enter your last name.' );
 					$hx_input( 'email', 'Email address', 'email', 'email', 'Please enter a valid email address.', 'email' );
-					$hx_input( 'phone', 'Phone number', 'tel', 'tel', 'Please enter a phone number we can reach you at.', 'tel' );
+					$hx_input( 'phone', 'Phone number (US)', 'tel', 'tel-national', 'Please enter a 10-digit US phone number, for example (949) 257-2644.', 'tel', ' maxlength="14" placeholder="(555) 555-5555"' );
 					?>
 				</div>
 				<div class="hxp-group">
@@ -337,7 +344,7 @@ get_header();
 				<div><button type="button" class="hxp-continue" data-hxp-goto="a2">Reconsider My Options</button></div>
 			</div>
 
-			<!-- ===== A8: Medi-Cal only ===== -->
+			<!-- ===== A8: Medi-Cal note (Medicare with Medi-Cal, HMO through Medi-Cal) ===== -->
 			<div class="hxp-step" data-hxp-step="a8" hidden>
 				<?php $hx_head( "Let's Review Your Care Options" ); ?>
 				<div class="hxp-prose">
@@ -347,6 +354,22 @@ get_header();
 				</div>
 				<div class="hxp-actions">
 					<a class="hxp-continue" href="https://www.healthcareoptions.dhcs.ca.gov/" target="_blank" rel="noopener">Find a Medi-Cal Provider</a>
+					<a class="hxp-outline" href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>">Ask Our Team a Question</a>
+				</div>
+			</div>
+
+			<!-- ===== A8 HMO: HMO note, cash-pay can continue to A5 ===== -->
+			<div class="hxp-step" data-hxp-step="a8h" hidden>
+				<?php $hx_head( "Let's Review Your Care Options" ); ?>
+				<div class="hxp-prose">
+					<p>Thank you for sharing your insurance information.</p>
+					<p>Helixona does not currently participate with HMO insurance plans. This means we are unable to bill your HMO for medical services.</p>
+					<p>If you would like to use your HMO benefits, we encourage you to contact your health plan to find physicians who participate in your network.</p>
+					<p><strong>You are still welcome to explore care at Helixona.</strong> We offer cash-pay options for patients who wish to receive care without using insurance.</p>
+					<p>If you would like to explore these options, you can continue your application. Our team will help you understand the services available and the associated costs before you make any decisions.</p>
+				</div>
+				<div class="hxp-actions">
+					<button type="button" class="hxp-continue" data-hxp-cashpay>Continue With Cash-Pay Options</button>
 					<a class="hxp-outline" href="<?php echo esc_url( home_url( '/contact-us/' ) ); ?>">Ask Our Team a Question</a>
 				</div>
 			</div>
@@ -418,7 +441,7 @@ get_header();
 					$hx_input( 'first', 'First name', 'text', 'given-name', 'Please enter your first name.' );
 					$hx_input( 'last', 'Last name', 'text', 'family-name', 'Please enter your last name.' );
 					$hx_input( 'email', 'Email address', 'email', 'email', 'Please enter a valid email address.', 'email' );
-					$hx_input( 'phone', 'Phone number', 'tel', 'tel', 'Please enter a phone number we can reach you at.', 'tel' );
+					$hx_input( 'phone', 'Phone number (US)', 'tel', 'tel-national', 'Please enter a 10-digit US phone number, for example (949) 257-2644.', 'tel', ' maxlength="14" placeholder="(555) 555-5555"' );
 					$hx_input( 'dob', 'Date of birth', 'date', 'bday', 'Please enter your date of birth.' );
 					?>
 				</div>
@@ -533,7 +556,7 @@ get_header();
 					$hx_input( 'first', 'First name', 'text', 'given-name', 'Please enter your first name.' );
 					$hx_input( 'last', 'Last name', 'text', 'family-name', 'Please enter your last name.' );
 					$hx_input( 'email', 'Email address', 'email', 'email', 'Please enter a valid email address.', 'email' );
-					$hx_input( 'phone', 'Phone number', 'tel', 'tel', 'Please enter a phone number we can reach you at.', 'tel' );
+					$hx_input( 'phone', 'Phone number (US)', 'tel', 'tel-national', 'Please enter a 10-digit US phone number, for example (949) 257-2644.', 'tel', ' maxlength="14" placeholder="(555) 555-5555"' );
 					?>
 				</div>
 			</div>
@@ -574,6 +597,28 @@ get_header();
 					<p>There is no expectation that you have all the answers today. We want you to understand the journey before deciding whether to begin it.</p>
 					<p>We look forward to getting to know you.</p>
 				</div>
+
+				<!-- Screening call: book it now, within the next 7 days. Reminder goes out by email. -->
+				<div class="hxp-schedule">
+					<span class="hxp-label">Schedule your screening call</span>
+					<div data-hxp-show="schedIntro">
+						<p class="hxp-small">Choose a time for a phone call with a Patient Coordinator within the next week. We will send a reminder by email before your call.</p>
+						<div><button type="button" class="hxp-continue" data-hxp-sched-open>Schedule Right Now</button></div>
+					</div>
+					<div class="hxp-group" data-hxp-show="schedPicker" hidden>
+						<p class="hxp-small">Available times in the next 7 days:</p>
+						<div role="group" aria-label="Available screening call times" class="hxp-grid2 hxp-grid2--tight" data-hxp-sched-slots></div>
+						<span class="hxp-error" data-hxp-show="schedErr" hidden>Please choose a time for your call.</span>
+						<div class="hxp-actions">
+							<button type="button" class="hxp-continue" data-hxp-sched-confirm>Confirm My Call</button>
+							<button type="button" class="hxp-link" data-hxp-sched-later>I'll schedule later</button>
+						</div>
+					</div>
+					<p class="hxp-callout" data-hxp-show="schedDone" hidden>Your screening call is scheduled for <strong class="hxp-strong" data-hxp-bind="schedLabel"></strong>. A Patient Coordinator will call you at <span data-hxp-bind="phone"></span>. We have sent a confirmation to <span data-hxp-bind="email"></span> and will send a reminder by email before your call.</p>
+					<p class="hxp-callout" data-hxp-show="schedLater" hidden>No problem. We will send you a reminder by email at <span data-hxp-bind="email"></span> with a link to choose a time for your screening call.</p>
+					<?php $hx_sample( 'Sample availability.', 'Real times will load from the Patient Coordinator calendar. Only the next 7 days are offered and Sundays are never offered. Nothing is booked or e-mailed from this preview.' ); ?>
+				</div>
+
 				<div class="hxp-next">
 					<span class="hxp-label hxp-next__label">What happens next</span>
 					<ol class="hxp-timeline">
@@ -583,7 +628,7 @@ get_header();
 							?>
 							<li class="<?php echo 0 === $hx_i ? 'is-current' : ''; ?>">
 								<span class="hxp-timeline__rail"><span aria-hidden="true" class="hxp-timeline__dot"></span><span aria-hidden="true" class="hxp-timeline__line"></span></span>
-								<span class="hxp-timeline__body"><span class="hxp-timeline__title"><?php echo esc_html( $hx_title ); ?></span><span class="hxp-timeline__status"><?php echo 0 === $hx_i ? 'Completed today' : 'Upcoming'; ?></span></span>
+								<span class="hxp-timeline__body"><span class="hxp-timeline__title"><?php echo esc_html( $hx_title ); ?></span><span class="hxp-timeline__status"<?php echo 1 === $hx_i ? ' data-hxp-bind="schedStatus"' : ''; ?>><?php echo 0 === $hx_i ? 'Completed today' : 'Upcoming'; ?></span></span>
 							</li>
 						<?php endforeach; ?>
 					</ol>
@@ -615,7 +660,7 @@ get_header();
 					$hx_row( 'Appointment', 'slotLabel' );
 					?>
 					<div class="hxp-row"><span class="hxp-row__label" data-hxp-bind="paidLabel">Paid</span><span class="hxp-row__value" data-hxp-bind="itemPrice"></span></div>
-					<div class="hxp-row"><span class="hxp-row__label">Location</span><span class="hxp-row__value">114 Pacifica, Suite 130, Irvine, CA 92618</span></div>
+					<div class="hxp-row"><span class="hxp-row__label">Location</span><span class="hxp-row__value">114 Pacifica, Suite 150, Irvine, CA 92618</span></div>
 					<div class="hxp-row"><span class="hxp-row__label">Booking reference</span><span class="hxp-row__value" data-hxp-bind="reference">[REFERENCE]</span></div>
 				</div>
 			</div>

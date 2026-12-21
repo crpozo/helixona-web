@@ -139,6 +139,6 @@
 		},
 		// Cancellation / no-show policy comes from configuration (fee amount pending: Q9).
 		policy: 'If you need to cancel or reschedule, please let us know at least [notice window] before your appointment. Late cancellations and missed appointments may be charged a fee of [fee amount] to the card on file.',
-		address: '114 Pacifica, Suite 130, Irvine, CA 92618'
+		address: '114 Pacifica, Suite 150, Irvine, CA 92618'
 	};
 })(window);

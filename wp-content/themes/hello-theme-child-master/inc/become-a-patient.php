@@ -67,6 +67,262 @@ function hx_patient_is_page() {
 	return is_page() && is_page_template( HX_PATIENT_TEMPLATE );
 }
 
+/* --------------------------------------------------------------------------
+   Switch: the new intake / booking form (this page) is live on this site.
+   Separate from "Website 2026" so production can show the new pages, menu and
+   calendar while Become a Patient keeps going to the previous Typeform and the
+   header's "Book Now" keeps going to /booking/.
+   On : Settings → Reading → "New Become a Patient form", or
+        define( 'HX_PATIENT_FORM_2026', true ); in wp-config.php.
+   Off: /become-a-patient/ redirects to the Typeform; "Book Now" is left alone.
+   -------------------------------------------------------------------------- */
+
+function hx_patient_form_on() {
+	if ( defined( 'HX_PATIENT_FORM_2026' ) ) {
+		return (bool) HX_PATIENT_FORM_2026;
+	}
+	return '1' === (string) get_option( 'hx_patient_form_2026', '0' );
+}
+
+/**
+ * First run with this switch: a site that was already using the new form (its header "Book Now"
+ * was pointed at it — staging) keeps it on; every other site starts with it off.
+ */
+add_action( 'init', function () {
+	if ( false !== get_option( 'hx_patient_form_2026', false ) ) {
+		return;
+	}
+	$done = (array) get_option( 'hx_content_updates_done', [] );
+	update_option( 'hx_patient_form_2026', in_array( 'nav:book-a-treatment', $done, true ) ? '1' : '0' );
+}, 4 );
+
+add_action( 'admin_init', function () {
+	register_setting( 'reading', 'hx_patient_form_2026', [
+		'type'              => 'string',
+		'default'           => '0',
+		'sanitize_callback' => function ( $v ) {
+			return $v ? '1' : '0';
+		},
+	] );
+	add_settings_field( 'hx_patient_form_2026', 'New Become a Patient form', function () {
+		$forced = defined( 'HX_PATIENT_FORM_2026' );
+		?>
+		<label>
+			<input type="checkbox" name="hx_patient_form_2026" value="1" <?php checked( hx_patient_form_on() ); ?> <?php disabled( $forced ); ?>>
+			Use the new intake and booking form on /become-a-patient/ and point the header's "Book Now" at it
+		</label>
+		<p class="description">
+			<?php if ( $forced ) : ?>
+				Set by HX_PATIENT_FORM_2026 in wp-config.php.
+			<?php else : ?>
+				Off: "Become a Patient" opens the previous Typeform and "Book Now" stays on the booking page. Leave it off until the new form sends real inquiries.
+			<?php endif; ?>
+		</p>
+		<?php
+	}, 'reading' );
+} );
+
+/* --------------------------------------------------------------------------
+   Preview: /new-intake/ always shows the new form, on every site, whatever the
+   switch above says. It is for showing the flow only: nothing links to it, search
+   engines are told to stay out, it is left out of sitemaps and of the site search,
+   and it is always display-only (nothing is sent, uploaded or charged), even if
+   HX_PATIENT_MOCKUP is turned off later.
+   -------------------------------------------------------------------------- */
+
+define( 'HX_PATIENT_PREVIEW_SLUG', 'new-intake' );
+
+function hx_patient_preview_id() {
+	$page = get_page_by_path( HX_PATIENT_PREVIEW_SLUG, OBJECT, 'page' );
+	return $page ? (int) $page->ID : 0;
+}
+
+function hx_patient_is_preview() {
+	return is_page( HX_PATIENT_PREVIEW_SLUG ) && hx_patient_is_page();
+}
+
+/** True when a submission comes from the preview page (checked on the server, by the referring page). */
+function hx_patient_from_preview() {
+	$ref  = wp_get_referer();
+	$path = $ref ? trim( (string) wp_parse_url( $ref, PHP_URL_PATH ), '/' ) : '';
+	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
+		$path = substr( $path, strlen( $home ) + 1 );
+	}
+	return HX_PATIENT_PREVIEW_SLUG === $path;
+}
+
+/** Created once, published. Deleting the page later is respected (it is not created again). */
+add_action( 'init', function () {
+	if ( get_option( 'hx_patient_preview_page' ) ) {
+		return;
+	}
+	$id = hx_ensure_page( HX_PATIENT_PREVIEW_SLUG, 'New Intake (preview)', HX_PATIENT_TEMPLATE, 'publish' );
+	if ( $id ) {
+		update_post_meta( $id, '_hx_landing_auto', 1 );
+		update_option( 'hx_patient_preview_page', $id );
+	}
+}, 22 );
+
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( hx_patient_is_preview() ) {
+		$robots['noindex']  = true;
+		$robots['nofollow'] = true;
+		unset( $robots['max-image-preview'] );
+	}
+	return $robots;
+}, 99 );
+add_filter( 'wpseo_robots', function ( $robots ) {
+	return hx_patient_is_preview() ? 'noindex, nofollow' : $robots;
+}, 99 );
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', function ( $ids ) {
+	$id = hx_patient_preview_id();
+	return $id ? array_merge( (array) $ids, [ $id ] ) : $ids;
+} );
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	$id = hx_patient_preview_id();
+	if ( $id && 'page' === $post_type ) {
+		$args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? [] ), [ $id ] );
+	}
+	return $args;
+}, 10, 2 );
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( is_admin() || ! $q->is_main_query() || ! $q->is_search() ) {
+		return;
+	}
+	$id = hx_patient_preview_id();
+	if ( $id ) {
+		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), [ $id ] ) );
+	}
+} );
+
+/* --------------------------------------------------------------------------
+   Demo mode: every "Become a Patient" style link opens the new form.
+   - With "New Become a Patient form" on (development): links to the previous Typeform intake go straight
+     to /become-a-patient/, which shows the new form; /new-intake/ (old links) redirects there.
+   - With it off: /become-a-patient/ redirects to /new-intake/ (the #book-a-treatment part of a link is
+     kept by the browser) and the Typeform links are pointed at /new-intake/.
+   Links are changed while the page is sent out, anywhere in it (header, Elementor content, landings).
+   Nothing is changed in the database.
+   On by default on a site whose address contains /staging; off everywhere else (production).
+   Settings → Reading → "Become a Patient links", or define( 'HX_PATIENT_LINKS_TO_PREVIEW', true|false ).
+   -------------------------------------------------------------------------- */
+
+/** The previous intake forms on Typeform (the second one is used by Services & Tech). */
+function hx_patient_typeform_ids() {
+	return [ 'xNOaiQME', 'xxexy4mS' ];
+}
+
+function hx_patient_links_to_preview() {
+	if ( defined( 'HX_PATIENT_LINKS_TO_PREVIEW' ) ) {
+		return (bool) HX_PATIENT_LINKS_TO_PREVIEW;
+	}
+	$opt = get_option( 'hx_patient_links_to_preview', '' );
+	if ( '' === $opt || false === $opt ) {
+		return false !== strpos( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/staging' );
+	}
+	return '1' === (string) $opt;
+}
+
+add_action( 'admin_init', function () {
+	register_setting( 'reading', 'hx_patient_links_to_preview', [
+		'type'              => 'string',
+		'sanitize_callback' => function ( $v ) {
+			return $v ? '1' : '0';
+		},
+	] );
+	add_settings_field( 'hx_patient_links_to_preview', 'Become a Patient links', function () {
+		$forced = defined( 'HX_PATIENT_LINKS_TO_PREVIEW' );
+		?>
+		<input type="hidden" name="hx_patient_links_to_preview" value="0">
+		<label>
+			<input type="checkbox" name="hx_patient_links_to_preview" value="1" <?php checked( hx_patient_links_to_preview() ); ?> <?php disabled( $forced ); ?>>
+			Demo: send every "Become a Patient" link (and "Book Now" in the header, if it points there) to the new form
+		</label>
+		<p class="description">With "New Become a Patient form" on, the links open /become-a-patient/ directly; with it off, they open the /new-intake/ preview. Leave this off on the live site and on staging: there, "Become a Patient" must reach the Typeform intake.</p>
+		<?php
+	}, 'reading' );
+} );
+
+/** Rewrites the intake links of a finished page. */
+function hx_patient_links_filter( $html ) {
+	if ( ! is_string( $html ) || '' === $html || false === stripos( $html, '<a' ) ) {
+		return $html;
+	}
+	$direct  = hx_patient_form_on(); // the new form is on /become-a-patient/ itself
+	$preview = home_url( '/' . ( $direct ? HX_PATIENT_SLUG : HX_PATIENT_PREVIEW_SLUG ) . '/' );
+	$ids     = implode( '|', array_map( 'preg_quote', hx_patient_typeform_ids() ) );
+	// Typeform intake → preview (any query string or trailing part of the old address is dropped).
+	$out = preg_replace( '~(<a\b[^>]*?\bhref=)(["\'])https?://(?:[a-z0-9-]+\.)?typeform\.com/to/(?:' . $ids . ')[^"\']*\2~i', '$1$2' . $preview . '$2', $html );
+	if ( null === $out ) {
+		return $html;
+	}
+	// Links to /become-a-patient/ (or, with the new form on, to /new-intake/) on this site, absolute or
+	// relative → the target, keeping "#book-a-treatment" and the like. Links to /become-a-patient/
+	// already open the new form when it is on, so then only the old /new-intake/ ones change.
+	$home = preg_quote( untrailingslashit( home_url() ), '~' );
+	$path = preg_quote( untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ), '~' );
+	$slug = preg_quote( $direct ? HX_PATIENT_PREVIEW_SLUG : HX_PATIENT_SLUG, '~' );
+	$out2 = preg_replace( '~(<a\b[^>]*?\bhref=)(["\'])(?:' . $home . '|' . $path . ')?/' . $slug . '/?(#[^"\']*)?\2~i', '$1$2' . $preview . '$3$2', $out );
+	return null === $out2 ? $out : $out2;
+}
+
+add_action( 'template_redirect', function () {
+	if ( ! hx_patient_links_to_preview() || is_admin() || is_feed() || is_embed() || wp_doing_ajax() || isset( $_GET['elementor-preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		return;
+	}
+	// /become-a-patient/ itself → the preview.
+	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
+		$path = substr( $path, strlen( $home ) + 1 );
+	}
+	if ( hx_patient_form_on() ) {
+		// The new form lives on /become-a-patient/: old /new-intake/ links go there, nothing else redirects.
+		if ( HX_PATIENT_PREVIEW_SLUG === $path ) {
+			nocache_headers();
+			wp_safe_redirect( home_url( '/' . HX_PATIENT_SLUG . '/' ), 302 );
+			exit;
+		}
+		ob_start( 'hx_patient_links_filter' );
+		return;
+	}
+	if ( HX_PATIENT_SLUG === $path && ! ( isset( $_GET['hx_form'] ) && current_user_can( 'edit_pages' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		nocache_headers();
+		wp_safe_redirect( home_url( '/' . HX_PATIENT_PREVIEW_SLUG . '/' ), 302 );
+		exit;
+	}
+	if ( hx_patient_is_preview() ) {
+		return; // the preview keeps its "current intake form" link
+	}
+	ob_start( 'hx_patient_links_filter' );
+}, 0 );
+
+/** Switch off: /become-a-patient/ (published or not) goes to the previous Typeform. */
+add_action( 'template_redirect', function () {
+	if ( hx_patient_form_on() ) {
+		return;
+	}
+	$hit = hx_patient_is_page() && ! hx_patient_is_preview();
+	if ( ! $hit && is_404() ) {
+		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
+			$path = substr( $path, strlen( $home ) + 1 );
+		}
+		$hit = HX_PATIENT_SLUG === $path;
+	}
+	if ( ! $hit ) {
+		return;
+	}
+	if ( isset( $_GET['hx_form'] ) && current_user_can( 'edit_pages' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		return; // staff can still look at the new form: /become-a-patient/?hx_form=1
+	}
+	nocache_headers();
+	wp_redirect( HX_PATIENT_TYPEFORM, 302 ); // phpcs:ignore WordPress.Security.SafeRedirect
+	exit;
+}, 1 );
+
 function hx_patient_page_url() {
 	$page = get_page_by_path( HX_PATIENT_SLUG, OBJECT, 'page' );
 	return ( $page && 'publish' === $page->post_status ) ? get_permalink( $page ) : '';
@@ -197,13 +453,19 @@ function hx_patient_handle() {
 	if ( ! $email || ! is_email( $email ) ) {
 		$respond( false, 'Please enter a valid e-mail address.', 400 );
 	}
-	if ( strlen( preg_replace( '/\D+/', '', $phone ) ) < 7 ) {
-		$respond( false, 'Please enter a phone number we can call.', 400 );
+	// US numbers only: 10 digits (a leading country code 1 is accepted), stored as (XXX) XXX-XXXX.
+	$digits = preg_replace( '/\D+/', '', $phone );
+	if ( 11 === strlen( $digits ) && '1' === $digits[0] ) {
+		$digits = substr( $digits, 1 );
 	}
+	if ( ! preg_match( '/^[2-9]\d{2}[2-9]\d{6}$/', $digits ) ) {
+		$respond( false, 'Please enter a 10-digit US phone number, for example (949) 257-2644.', 400 );
+	}
+	$phone = sprintf( '(%s) %s-%s', substr( $digits, 0, 3 ), substr( $digits, 3, 3 ), substr( $digits, 6 ) );
 	// Dev Spec v1: no patient-facing provider selection (T-01) and no contact-channel step; staff route requests.
 
-	// Display-only mockup: nothing is sent or stored.
-	if ( HX_PATIENT_MOCKUP ) {
+	// Display-only mockup: nothing is sent or stored. The /new-intake/ preview is always display-only.
+	if ( HX_PATIENT_MOCKUP || hx_patient_from_preview() ) {
 		$m = hx_patient_messages();
 		$respond( true, $m[ $path ], 200, 'ho-therapies' === $path ? home_url( '/booking/' ) : '' );
 	}
@@ -322,7 +584,7 @@ function hx_cu_become_patient_links() {
 	return true;
 }
 add_filter( 'hx_content_updates', function ( $updates ) {
-	if ( hx_nav_2026_on() ) {
+	if ( hx_nav_2026_on() && hx_patient_form_on() ) { // form off: the Typeform links stay as they are
 		$updates['patient:become-a-patient-links'] = 'hx_cu_become_patient_links';
 	}
 	return $updates;

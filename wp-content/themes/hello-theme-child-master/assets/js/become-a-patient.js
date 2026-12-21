@@ -19,7 +19,7 @@
 	var HEADINGS = {
 		path: 'What Brings You to Helixona?', a1: 'Healing Is a Team Effort', a2: 'Are You Ready to Take an Active Role in Your Recovery?',
 		a3: "Let's Make Sure Your Care Is Accessible", a4: "Let's Review Your Insurance", a5: 'Just a Few More Details',
-		a7: "Let's Help You Find the Right Care", a8: "Let's Review Your Care Options",
+		a7: "Let's Help You Find the Right Care", a8: "Let's Review Your Care Options", a8h: "Let's Review Your Care Options",
 		h1: 'How Would You Like to Experience Helixona?', h5: "Let's Find a Time That Works for You",
 		b1: 'Your Details', b2: 'Informed Consent', b3: 'Anything We Should Know?', b4: 'Review and Confirm',
 		h9: "Let's Explore Your Health Goals", contact: "First, let's get to know you.", h10: 'How Would You Like to Cover Your Visit?'
@@ -36,14 +36,15 @@
 
 	var s = {
 		step: 'path', entry: 'patient', path: null, ho: 'direct',
-		readiness: null, zip: '', transport: null, payer: null, files: {}, uploaded: {},
+		readiness: null, zip: '', transport: null, payer: null, cashPay: false, files: {}, uploaded: {},
 		first: '', last: '', email: '', phone: '', dob: '', address: '',
 		payMethod: 'card', cardName: '', card: '', exp: '', cvc: '', billingZip: '', saveCard: false,
 		tab: null, query: '', item: null, sessions: 1,
 		slot: null, assist: false, calendar: false, prefDays: [], prefWindows: [], prefDate: '', filtered: false,
 		consents: {}, signature: false, signName: '', esign: false, occasion: '', policy: false,
 		hoGoal: null, hoInterest: null, hoAttend: null, payment: null,
-		touched: {}, attempted: {}, submitting: false, error: null, done: null, reference: ''
+		touched: {}, attempted: {}, submitting: false, error: null, done: null, reference: '',
+		sched: null, schedMode: 'intro', schedTried: false // chronic thank-you: screening call within 7 days
 	};
 
 	var $ = function (sel, ctx) { return (ctx || shell).querySelector(sel); };
@@ -57,14 +58,21 @@
 		if (s.path === 'chronic') {
 			list.push('a1', 'a2');
 			if (s.readiness === 'office_visits_only') { list.push('a7'); }
-			else { list.push('a3', 'a4', s.payer === 'medical_only' ? 'a8' : 'a5'); }
+			else {
+				list.push('a3', 'a4');
+				// Medi-Cal coverage → Medi-Cal note (end). HMO → HMO note; continues only with cash-pay.
+				var note = MEDICAL_NOTE[s.payer] ? 'a8' : s.payer === 'hmo' ? 'a8h' : null;
+				if (note) { list.push(note); }
+				if (!note || (note === 'a8h' && s.cashPay)) { list.push('a5'); }
+			}
 		} else if (s.path === 'optimize' || s.entry === 'book') {
 			if (s.ho === 'provider') { list.push('h9', 'contact', 'h10'); }
 			else { list.push('h1', 'h5', 'b1', 'b2', 'b3', 'b4'); }
 		}
 		return list;
 	}
-	var TERMINAL = { a7: true, a8: true }; // informational end screens, no submit
+	var MEDICAL_NOTE = { medicare_medical: true, hmo_medical: true };
+	var TERMINAL = { a7: true, a8: true, a8h: true }; // informational screens, no Continue button
 	var SUBMIT = { a5: true, h10: true, b4: true };
 
 	/* ---- selection helpers ---- */
@@ -122,13 +130,26 @@
 
 	/* ---- validation ---- */
 	var emailOk = function () { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email.trim()); };
+	/* US phone numbers only: 10 digits (a leading country code 1 is dropped), shown as (XXX) XXX-XXXX. */
+	function phoneDigits(v) {
+		var d = String(v || '').replace(/\D/g, '');
+		if (d.length > 10 && d.charAt(0) === '1') { d = d.slice(1); }
+		return d.slice(0, 10);
+	}
+	function formatPhone(v) {
+		var d = phoneDigits(v);
+		if (d.length < 4) { return d; }
+		if (d.length < 7) { return '(' + d.slice(0, 3) + ') ' + d.slice(3); }
+		return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
+	}
+	var phoneOk = function () { return /^[2-9]\d{2}[2-9]\d{6}$/.test(phoneDigits(s.phone)); };
 	function errors() {
 		var e = {};
 		if (!s.path) { e.path = true; }
 		if (!s.first.trim()) { e.first = true; }
 		if (!s.last.trim()) { e.last = true; }
 		if (!emailOk()) { e.email = true; }
-		if (s.phone.replace(/\D/g, '').length < 7) { e.phone = true; }
+		if (!phoneOk()) { e.phone = true; }
 		if (!s.dob) { e.dob = true; }
 		if (s.address.trim().length < 5) { e.address = true; }
 		if (!s.payMethod) { e.payMethod = true; }
@@ -204,7 +225,7 @@
 		var pii = {
 			reference_id: reference,
 			path: path,
-			first_name: s.first.trim(), last_name: s.last.trim(), email: s.email.trim(), phone: s.phone.trim(),
+			first_name: s.first.trim(), last_name: s.last.trim(), email: s.email.trim(), phone: formatPhone(s.phone),
 			channels: [], times: [], provider: '', format: '',
 			therapy: kind === 'booking' ? itemLabel() : '',
 			payment_method: kind === 'booking' || s.payment === 'card_hold' ? s.payMethod : '', // method only, never card data
@@ -214,7 +235,7 @@
 		// Screening answers are health information → AWS only (skipped while the endpoint is off).
 		var phi = null;
 		if (kind === 'chronic') {
-			phi = { reference_id: reference, readiness: s.readiness, zip: s.zip.trim(), transport: s.transport, payer: s.payer, insurance_card: { front: !!s.uploaded.a5_front, back: !!s.uploaded.a5_back } };
+			phi = { reference_id: reference, readiness: s.readiness, zip: s.zip.trim(), transport: s.transport, payer: s.payer, cash_pay: s.payer === 'hmo' && s.cashPay, insurance_card: { front: !!s.uploaded.a5_front, back: !!s.uploaded.a5_back } };
 		} else if (kind === 'provider') {
 			phi = { reference_id: reference, goal: s.hoGoal, interest: s.hoInterest, attend: s.hoAttend, payment: s.payment, insurance_card: s.payment === 'ppo_review' ? { front: !!s.uploaded.h10_front, back: !!s.uploaded.h10_back } : null };
 		} else {
@@ -370,6 +391,30 @@
 		$('[data-hxp-calendar]').textContent = s.calendar ? 'Show Fewer Times' : 'View Full Calendar';
 	}
 
+	/* Screening call (chronic thank-you): sample openings in the next 7 days only, never Sunday. */
+	var CALL_TIMES = [[9, 0], [10, 30], [13, 0], [15, 30]];
+	function callSlots() {
+		var out = [];
+		var d = new Date();
+		d.setHours(0, 0, 0, 0);
+		for (var i = 1; i <= 7; i++) {
+			d.setDate(d.getDate() + 1);
+			if (isSunday(d)) { continue; }
+			[CALL_TIMES[i % 4], CALL_TIMES[(i + 2) % 4]].sort(function (a, b) { return a[0] - b[0]; }).forEach(function (h) {
+				var t = new Date(d);
+				t.setHours(h[0], h[1]);
+				out.push({ id: t.toISOString(), label: slotLabel(t) });
+			});
+		}
+		return out;
+	}
+	function renderCallSlots() {
+		$('[data-hxp-sched-slots]').innerHTML = callSlots().map(function (x) {
+			var p = x.label.split(' · ');
+			return '<button type="button" class="hxp-chip" aria-pressed="' + (s.sched === x.id) + '" data-hxp-call="' + esc(x.id) + '"><span aria-hidden="true" class="hxp-dot"></span><span class="hxp-slot"><span class="hxp-slot__day">' + esc(p[0]) + '</span><span class="hxp-slot__time">' + esc(p[1]) + ' · Phone call</span></span></button>';
+		}).join('');
+	}
+
 	function renderConsents() {
 		var wrap = $('[data-hxp-consents]');
 		wrap.innerHTML = consentServices().map(function (x) {
@@ -446,6 +491,15 @@
 		show('payCard', s.payment === 'card_hold');
 		show('toTherapies', s.hoInterest === 'therapies');
 		show('assist', s.assist);
+		show('schedIntro', s.schedMode === 'intro');
+		show('schedPicker', s.schedMode === 'picker');
+		show('schedDone', s.schedMode === 'done');
+		show('schedLater', s.schedMode === 'later');
+		show('schedErr', s.schedMode === 'picker' && s.schedTried && !s.sched);
+		var call = callSlots().filter(function (x) { return x.id === s.sched; })[0];
+		bind('schedLabel', call ? call.label : '');
+		bind('schedStatus', s.schedMode === 'done' && call ? 'Scheduled · ' + call.label : 'Upcoming');
+		if (s.schedMode === 'picker') { renderCallSlots(); }
 		show('booked', !s.assist);
 		// No time picked yet ("Ask Our Team"): nothing is charged until staff confirm the slot.
 		bind('bookEyebrow', s.assist ? 'Request received' : 'Booking confirmed');
@@ -463,6 +517,7 @@
 		var slot = slots().filter(function (x) { return x.id === s.slot; })[0];
 		bind('first', s.first.trim());
 		bind('email', s.email.trim());
+		bind('phone', formatPhone(s.phone));
 		bind('fullName', (s.first + ' ' + s.last).trim());
 		bind('itemName', it ? itemLabel() : '[Selection]');
 		bind('itemCoord', it && it.category === 'experience' ? ' — one arrival time, with rooms, equipment and staff coordinated.' : '.');
@@ -514,6 +569,7 @@
 				var i = s[key].indexOf(val);
 				if (i >= 0) { s[key].splice(i, 1); } else { s[key].push(val); }
 			} else {
+				if (key === 'payer' && s.payer !== val) { s.cashPay = false; }
 				s[key] = val;
 			}
 			render();
@@ -524,6 +580,18 @@
 	$$('[data-hxp-input]').forEach(function (el) {
 		var key = el.getAttribute('data-hxp-input');
 		el.addEventListener('input', function () {
+			if (key === 'phone') {
+				// Reformat as (XXX) XXX-XXXX and keep the caret after the same digit.
+				var raw = el.value.replace(/\D/g, '');
+				var caret = el.selectionStart == null ? el.value.length : el.selectionStart;
+				var before = el.value.slice(0, caret).replace(/\D/g, '').length;
+				if (raw.length > 10 && raw.charAt(0) === '1') { before = Math.max(0, before - 1); }
+				var out = formatPhone(el.value);
+				var pos = 0;
+				for (var seen = 0; pos < out.length && seen < before; pos++) { if (/\d/.test(out.charAt(pos))) { seen++; } }
+				el.value = out;
+				if (document.activeElement === el && el.setSelectionRange) { el.setSelectionRange(pos, pos); }
+			}
 			s[key] = el.value;
 			$$('[data-hxp-input="' + key + '"]').forEach(function (o) { if (o !== el) { o.value = el.value; } });
 			render();
@@ -647,6 +715,22 @@
 	$('[data-hxp-signclear]').addEventListener('click', function () { clearPad(); render(); });
 	window.addEventListener('resize', function () { if (s.step === 'b2') { sizePad(); } });
 
+	// HMO note: continue the application with cash-pay options (A5).
+	$('[data-hxp-cashpay]').addEventListener('click', function () { s.cashPay = true; go('a5'); });
+
+	// Chronic thank-you: schedule the screening call now (next 7 days) or get an email reminder.
+	$('[data-hxp-sched-open]').addEventListener('click', function () { s.schedMode = 'picker'; render(); });
+	$('[data-hxp-sched-slots]').addEventListener('click', function (ev) {
+		var b = ev.target.closest('[data-hxp-call]');
+		if (b) { s.sched = b.getAttribute('data-hxp-call'); render(); }
+	});
+	$('[data-hxp-sched-confirm]').addEventListener('click', function () {
+		s.schedTried = true;
+		if (s.sched) { s.schedMode = 'done'; } // production: book on the coordinator calendar, email confirmation + reminder
+		render();
+	});
+	$('[data-hxp-sched-later]').addEventListener('click', function () { s.sched = null; s.schedMode = 'later'; render(); });
+
 	// A7 "Reconsider My Options" → A2
 	$$('[data-hxp-goto]').forEach(function (b) {
 		b.addEventListener('click', function () { s.readiness = null; go(b.getAttribute('data-hxp-goto')); });
@@ -664,6 +748,7 @@
 		s.step = s.entry === 'book' ? 'h1' : 'path'; s.done = null; s.submitting = false; s.error = null; s.attempted = {};
 		s.item = null; s.slot = null; s.assist = false; s.consents = {}; s.policy = false; s.occasion = '';
 		s.esign = false; s.signName = ''; clearPad();
+		s.sched = null; s.schedMode = 'intro'; s.schedTried = false; s.cashPay = false;
 		$$('[data-hxp-check="policy"],[data-hxp-check="esign"]').forEach(function (el) { el.checked = false; });
 		$$('[data-hxp-input="signName"]').forEach(function (el) { el.value = ''; });
 		render(true);

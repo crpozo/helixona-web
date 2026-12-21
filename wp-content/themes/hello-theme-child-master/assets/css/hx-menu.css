@@ -265,3 +265,150 @@
 	.elementor-location-header .elementor-nav-menu--main .elementor-nav-menu--dropdown .sub-arrow { color: #d6b981; }
 	.elementor-location-header .elementor-nav-menu--main .elementor-nav-menu--dropdown li { border-bottom: 0; }
 }
+
+/* --------------------------------------------------------------------------
+   Header buttons: hover / keyboard-focus colours (Dec 2026 request).
+   "Become a Patient" (outlined) fills with gold; "Book Now" (gold) lightens.
+   The hairline frame around each button is left as it is.
+   "Book Now" is recognised by where it points, or by its widget in the header template.
+   -------------------------------------------------------------------------- */
+[data-elementor-type="header"] .elementor-widget-button .elementor-button {
+	transition: background-color .2s ease, color .2s ease !important;
+}
+[data-elementor-type="header"] .elementor-widget-button .elementor-button:hover,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button:focus-visible {
+	background-color: #d6b981 !important;
+	color: #000 !important;
+	fill: #000 !important;
+}
+[data-elementor-type="header"] .elementor-widget-button .elementor-button:hover .elementor-button-text,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button:focus-visible .elementor-button-text {
+	color: #000 !important;
+}
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="/booking"]:hover,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="#book-a-treatment"]:hover,
+[data-elementor-type="header"] .elementor-element-fdf65cf .elementor-button:hover,
+[data-elementor-type="header"] .elementor-element-2301370 .elementor-button:hover,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="/booking"]:focus-visible,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="#book-a-treatment"]:focus-visible,
+[data-elementor-type="header"] .elementor-element-fdf65cf .elementor-button:focus-visible,
+[data-elementor-type="header"] .elementor-element-2301370 .elementor-button:focus-visible {
+	background-color: #f1d6a0 !important;
+}
+[data-elementor-type="header"] .elementor-widget-button .elementor-button:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   "Book Now" (and the seasonal "Holiday Specials" copy of it): solid gold.
+   The gold used to be a block inside a hairline frame, with a black gap between
+   the two; the gold now reaches the frame, so the button is one solid piece.
+   Done with a 6px spread shadow (the frame sits 6px outside the button), so the
+   button keeps its size and the header its layout. Hover lightens the whole piece.
+   -------------------------------------------------------------------------- */
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="/booking"],
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="#book-a-treatment"],
+[data-elementor-type="header"] .elementor-element-fdf65cf .elementor-button,
+[data-elementor-type="header"] .elementor-element-2301370 .elementor-button,
+[data-elementor-type="header"] .hx-hs__btn .elementor-button {
+	box-shadow: 0 0 0 6px #d6b981 !important;
+	transition: background-color .2s ease, color .2s ease, box-shadow .2s ease !important;
+}
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="/booking"]:hover,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="#book-a-treatment"]:hover,
+[data-elementor-type="header"] .elementor-element-fdf65cf .elementor-button:hover,
+[data-elementor-type="header"] .elementor-element-2301370 .elementor-button:hover,
+[data-elementor-type="header"] .hx-hs__btn .elementor-button:hover,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="/booking"]:focus-visible,
+[data-elementor-type="header"] .elementor-widget-button .elementor-button[href*="#book-a-treatment"]:focus-visible,
+[data-elementor-type="header"] .elementor-element-fdf65cf .elementor-button:focus-visible,
+[data-elementor-type="header"] .elementor-element-2301370 .elementor-button:focus-visible,
+[data-elementor-type="header"] .hx-hs__btn .elementor-button:focus-visible {
+	background-color: #f1d6a0 !important;
+	box-shadow: 0 0 0 6px #f1d6a0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Phones: header buttons (Dec 2026).
+   "Become a Patient" and "Book Now" sit side by side under the logo, in a
+   smaller size, instead of stacked at full size. The two widgets and their row
+   are addressed by their IDs in the header template (same on staging and live).
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+	[data-elementor-type="header"] .elementor-element-47d598c {
+		flex-direction: row !important;
+		flex-wrap: wrap !important;
+		justify-content: center !important;
+		align-items: center !important;
+		gap: 12px 18px !important;
+		width: 100% !important;
+	}
+	[data-elementor-type="header"] .elementor-element-47d598c > .elementor-widget-button {
+		width: auto !important;
+		max-width: 100% !important;
+		flex: 0 0 auto !important;
+	}
+	[data-elementor-type="header"] .elementor-element-47d598c .elementor-button {
+		width: auto !important;
+		padding: 5px !important;
+		font-size: 11px !important;
+		letter-spacing: 2.2px !important;
+		white-space: nowrap;
+	}
+	[data-elementor-type="header"] .elementor-element-47d598c .elementor-button-text { padding-left: 8px !important; padding-right: 8px !important; }
+
+	/* Home hero: its button is centred like the text above it. */
+	body.home .elementor-element-008d73b { justify-content: center !important; }
+}
+@media (max-width: 359px) {
+	[data-elementor-type="header"] .elementor-element-47d598c .elementor-button { font-size: 10px !important; letter-spacing: 1.6px !important; }
+}
+
+/* The page canvas is black, like the header: on phones the strip behind the status bar (and the
+   area shown when the page is pulled past its top) matches the header instead of showing white. */
+html { background-color: #000; }
+
+/* ---------- Sticky header ----------
+   The Elementor header stays at the top while the page scrolls; once the page has moved
+   (body.hx-header-stuck, set by hx-menu.js) it gets slimmer so it covers less content.
+   --hx-sticky-top (also set by hx-menu.js) is where content below the header starts. */
+.elementor-location-header {
+	position: sticky;
+	top: 0;
+	z-index: 1000;
+}
+body.admin-bar .elementor-location-header { top: 32px; }
+@media (max-width: 782px) { body.admin-bar .elementor-location-header { top: 46px; } }
+@media (max-width: 600px) { body.admin-bar .elementor-location-header { top: 0; } } /* the admin bar scrolls away here */
+.elementor-location-header > .header-container,
+.elementor-location-header > .header-container > .e-con-inner { transition: padding .25s ease; }
+body.hx-header-stuck .elementor-location-header > .header-container,
+body.hx-header-stuck .elementor-location-header > .header-container > .e-con-inner {
+	--padding-top: 14px;
+	--padding-bottom: 14px;
+}
+@media (max-width: 1024px) {
+	body.hx-header-stuck .elementor-location-header > .header-container,
+	body.hx-header-stuck .elementor-location-header > .header-container > .e-con-inner {
+		--padding-top: 12px;
+		--padding-bottom: 12px;
+	}
+}
+/* In-page links (#anchors) land below the header instead of under it. */
+html { scroll-padding-top: var(--hx-sticky-top, 0px); }
+@media (prefers-reduced-motion: reduce) {
+	.elementor-location-header > .header-container,
+	.elementor-location-header > .header-container > .e-con-inner { transition: none; }
+}
+
+/* Desktop menu: Elementor adds the little ▾ arrows by script a moment after the header first shows,
+   which made each item ~17px wider and the whole menu jump. Their room is kept (on the <li>, which has
+   no transition, so nothing slides) until they arrive. */
+[data-elementor-type="header"] .elementor-nav-menu--main .elementor-nav-menu > li.menu-item-has-children:not(:has(> a.has-submenu)) {
+	padding-right: 17px;
+	transition: none;
+}
+@media (max-width: 1499px) {
+	[data-elementor-type="header"] .elementor-nav-menu--main .elementor-nav-menu > li.menu-item-has-children:not(:has(> a.has-submenu)) { padding-right: 16px; }
+}

@@ -144,4 +144,37 @@
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', build); } else { build(); }
 	/* Elementor can render the off-canvas late; retry briefly. */
 	var tries = 0, t = setInterval(function () { build(); if (document.querySelector('.hx-mnav') || ++tries > 20) { clearInterval(t); } }, 250);
+
+	/* Sticky header (hx-menu.css): slimmer once the page has scrolled, and --hx-sticky-top
+	   tells the rest of the page where the header ends. */
+	function header() { return document.querySelector('.elementor-location-header'); }
+	function measure() {
+		var h = header();
+		if (!h) { return; }
+		var r = h.getBoundingClientRect();
+		document.documentElement.style.setProperty('--hx-sticky-top', Math.max(0, Math.round(r.bottom)) + 'px');
+	}
+	var stuck = null, settle;
+	function onScroll() {
+		/* Two thresholds: the header only gets slimmer well past its own height and goes back near the
+		   top, so the page moving up when it shrinks can never flip it back and forth (no jitter). */
+		var y = window.pageYOffset || document.documentElement.scrollTop;
+		var now = stuck ? y > 8 : y > 160;
+		if (now === stuck) { return; }
+		stuck = now;
+		document.body.classList.toggle('hx-header-stuck', now);
+		/* After the padding transition: re-measure, and let header scripts (holiday tree) re-place their bits
+		   (their own event, not "resize", so nothing else on the page re-runs). */
+		clearTimeout(settle);
+		settle = setTimeout(function () { measure(); window.dispatchEvent(new Event('hx:header-resize')); }, 300);
+	}
+	function initSticky() {
+		if (!document.body || !header()) { return; }
+		onScroll();
+		measure();
+		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('resize', measure);
+		window.addEventListener('load', measure);
+	}
+	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initSticky); } else { initSticky(); }
 })();

@@ -315,7 +315,7 @@ body:not([class*="elementor-page-"]) .hx-job {
 }
 .hx-job__callout {
 	position: sticky;
-	top: 110px;
+	top: calc(var(--hx-sticky-top, 86px) + 24px);
 	padding: 6px 0 6px 30px;
 	border-left: 1px solid var(--hx-gold);
 	color: var(--hx-muted);

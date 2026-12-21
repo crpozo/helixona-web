@@ -46,6 +46,7 @@ return [
 			[ 'title' => 'Physicians & Providers', 'page' => 'team-founders' ],
 			[ 'title' => 'Our Team', 'page' => 'team' ],
 			[ 'title' => 'Education & Resources', 'page' => 'blog' ], // stage 5: new Education directory
+			[ 'title' => 'Community Calendar', 'page' => 'community-calendar' ], // Nov 2026; added to the live menu by inc/community-calendar.php
 			[ 'title' => 'Contact', 'page' => 'contact-us' ],
 			[ 'title' => 'Careers', 'page' => 'careers' ],
 			[ 'title' => 'Search', 'url' => '/?s=' ],
