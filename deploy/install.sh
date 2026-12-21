@@ -69,7 +69,15 @@ while IFS='=' read -r branch _; do
 done < "$BASE/config"
 
 line="* * * * * /bin/bash $BASE/sync.sh >/dev/null 2>&1"
-( crontab -l 2>/dev/null | grep -vF "$BASE/sync.sh" || true; echo "$line" ) | crontab -
+# Some servers do not let a script change the cron list (for example when this
+# runs from a cron job itself). Then the line has to be added by hand.
+if ! ( crontab -l 2>/dev/null | grep -vF "$BASE/sync.sh" || true; echo "$line" ) | crontab - 2>/dev/null; then
+  echo
+  echo "Installed, but the cron job could not be added from here."
+  echo "Add it in cPanel > Cron Jobs (Once Per Minute) with this command:"
+  echo "  /bin/bash $BASE/sync.sh >/dev/null 2>&1"
+  exit 0
+fi
 
 echo
 echo "DONE. The server checks the repo every minute."
