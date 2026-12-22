@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '12' );
+define( 'HX_PERF_VER', '13' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -561,6 +561,20 @@ function hx_perf_scripts( $html, &$delay ) {
 		return '<script' . $keep . ' defer src="data:text/javascript;charset=utf-8,' . hx_perf_data_uri( $code ) . '"></script>';
 	}, $html );
 	hx_perf_note( 'js=' . $count );
+	if ( $count ) {
+		/*
+		 * Scripts used to run while the page was still being read (document.readyState "loading"), and the
+		 * many that say "if the page is still loading, wait for DOMContentLoaded, otherwise start now" all
+		 * waited, and then started in the order they were written (jQuery's ready callbacks first, since
+		 * jQuery comes first). Deferred scripts run when the page has just been read, where that check
+		 * says "start now", so a late script could start ahead of Elementor's own start-up (this is what
+		 * broke the mobile menu panel). Until DOMContentLoaded they are told the page is still loading,
+		 * which keeps the starting order exactly as it was.
+		 */
+		$shim = '<script data-hx-keep>(function(d){try{Object.defineProperty(d,"readyState",{configurable:true,get:function(){return"loading"}});'
+			. 'd.addEventListener("DOMContentLoaded",function(){delete d.readyState},true)}catch(e){}})(document);</script>';
+		$out  = preg_replace( '/<head\b[^>]*>/i', '$0' . $shim, $out, 1 );
+	}
 	return $out;
 }
 
