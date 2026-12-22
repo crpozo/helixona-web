@@ -221,8 +221,9 @@ function hx_xmas_page_items() {
 
 /*
  * Today's graphic is not preloaded in the <head>: at close to half a megabyte it was competing with the
- * page's own first screen on a phone connection. holiday-popup.js fetches it as soon as it runs (it is
- * deferred, so right after the page is read) and opens the pop-up when the graphic has arrived.
+ * page's own first screen on a phone connection. holiday-popup.js fetches it at the visitor's first
+ * tap, scroll, key or mouse move (or five seconds after the page has loaded) and opens the pop-up when
+ * the graphic has arrived.
  */
 
 add_action( 'wp_enqueue_scripts', function () {
