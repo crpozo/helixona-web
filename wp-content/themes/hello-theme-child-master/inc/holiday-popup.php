@@ -219,18 +219,11 @@ function hx_xmas_page_items() {
 	return $out;
 }
 
-/** Start downloading today's graphic with the page itself, so the pop-up can open at once. */
-add_action( 'wp_head', function () {
-	if ( ! hx_xmas_should_load() ) {
-		return;
-	}
-	$items = hx_xmas_items();
-	$index = hx_xmas_preview() ?: hx_xmas_today_index();
-	if ( $index ) {
-		echo '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( $items[ $index - 1 ]['src'] ) . '">' . "
-";
-	}
-}, 1 );
+/*
+ * Today's graphic is not preloaded in the <head>: at close to half a megabyte it was competing with the
+ * page's own first screen on a phone connection. holiday-popup.js fetches it as soon as it runs (it is
+ * deferred, so right after the page is read) and opens the pop-up when the graphic has arrived.
+ */
 
 add_action( 'wp_enqueue_scripts', function () {
 	if ( ! hx_xmas_should_load() ) {

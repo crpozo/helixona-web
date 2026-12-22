@@ -755,12 +755,13 @@ function cargar_fuentes_e_iconos_personalizados() {
         null
     );
 
-    // Cargar fuentes Manrope y Playfair Display
+    // Manrope and Playfair Display, from the theme's own files (assets/fonts) instead of Google Fonts:
+    // one site less to connect to before the page can be drawn.
     wp_enqueue_style(
         'fuentes-personalizadas',
-        'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap',
+        get_stylesheet_directory_uri() . '/assets/css/hx-fonts.css',
         array(),
-        null
+        hx_asset_ver( 'assets/css/hx-fonts.css' )
     );
 }
 add_action( 'wp_enqueue_scripts', 'cargar_fuentes_e_iconos_personalizados' );
@@ -1305,6 +1306,7 @@ require_once get_stylesheet_directory() . '/inc/become-a-patient.php';
 require_once get_stylesheet_directory() . '/inc/community-calendar.php';
 require_once get_stylesheet_directory() . '/inc/holiday-popup.php';
 require_once get_stylesheet_directory() . '/inc/soli-widget.php';
+require_once get_stylesheet_directory() . '/inc/performance.php';
 
 function hx_service_is_page() {
 	return is_page() && is_page_template( HX_SERVICE_TEMPLATE );
