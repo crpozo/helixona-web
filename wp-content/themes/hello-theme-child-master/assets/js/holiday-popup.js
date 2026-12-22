@@ -126,17 +126,20 @@
 		};
 		pre.src = item.src;
 	}
-	// Once the page itself has finished loading (or after four seconds, whichever comes first): at close to
-	// half a megabyte the graphic would otherwise slow down the page's own first screen on a phone connection.
+	// At the visitor's first tap, scroll, key or mouse move, or five seconds after the page has finished
+	// loading, whichever comes first. Opened any earlier, the graphic (close to half a megabyte) slows down
+	// the page's own first screen on a phone connection, and on most pages it is the biggest thing on
+	// screen, so the page is measured as "slow to show its main content" by Google.
 	var started = false;
+	var EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel', 'mousemove'];
 	function begin() {
 		if (started) return;
 		started = true;
+		EVENTS.forEach(function (t) { window.removeEventListener(t, begin, { passive: true }); });
 		start();
 	}
-	if (document.readyState === 'complete') begin();
-	else {
-		window.addEventListener('load', begin);
-		setTimeout(begin, 4000);
-	}
+	EVENTS.forEach(function (t) { window.addEventListener(t, begin, { passive: true }); });
+	function later() { setTimeout(begin, 5000); }
+	if (document.readyState === 'complete') later();
+	else window.addEventListener('load', later);
 })();
