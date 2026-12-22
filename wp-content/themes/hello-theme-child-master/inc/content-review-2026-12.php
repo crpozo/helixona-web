@@ -200,17 +200,22 @@ function hx_cr_new_era() {
 
 /* "Move-In Day" → "Building Hope" ------------------------------------------- */
 
-/** Take the "Move-In Day" card out of the Blogs template(s). */
+/**
+ * Take the "Move-In Day" card out of the Blogs template(s). Only the card itself: the container around all
+ * the cards has the same link stored (unused), so anything that holds other containers is kept.
+ * Works from the backup when there is one: the first version of this update removed that outer container on staging.
+ */
 function hx_cr_move_in_card() {
 	global $wpdb;
 	$ids  = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
-		WHERE m.meta_key = '_elementor_data' AND m.meta_value LIKE '%move-in-day%' AND p.post_status = 'publish'"
+		"SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
+		WHERE m.meta_key IN ( '_elementor_data', '_hx_backup_2026_12_move_in' ) AND m.meta_value LIKE '%move-in-day%' AND p.post_status = 'publish'"
 	);
 	$drop = function ( $nodes ) use ( &$drop ) {
 		$keep = [];
 		foreach ( $nodes as $node ) {
-			if ( 'container' === ( $node['elType'] ?? '' ) && preg_match( '#/move-in-day/?$#', (string) ( $node['settings']['link']['url'] ?? '' ) ) ) {
+			if ( 'container' === ( $node['elType'] ?? '' ) && preg_match( '#/move-in-day/?$#', (string) ( $node['settings']['link']['url'] ?? '' ) )
+				&& ! in_array( 'container', array_column( $node['elements'] ?? [], 'elType' ), true ) ) {
 				continue;
 			}
 			if ( ! empty( $node['elements'] ) ) {
@@ -221,7 +226,7 @@ function hx_cr_move_in_card() {
 		return $keep;
 	};
 	foreach ( $ids as $id ) {
-		$raw  = get_post_meta( $id, '_elementor_data', true );
+		$raw  = get_post_meta( $id, '_hx_backup_2026_12_move_in', true ) ?: get_post_meta( $id, '_elementor_data', true );
 		$data = is_string( $raw ) ? json_decode( $raw, true ) : null;
 		if ( ! is_array( $data ) ) {
 			return false;
@@ -289,7 +294,7 @@ add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['review-2026-12:innerflow-retire']   = 'hx_cr_innerflow_retire';
 	$updates['review-2026-12:conditions-title']   = 'hx_cr_conditions_title';
 	$updates['review-2026-12:new-era']            = 'hx_cr_new_era';
-	$updates['review-2026-12:move-in-card']       = 'hx_cr_move_in_card';
+	$updates['review-2026-12:move-in-card-only']  = 'hx_cr_move_in_card';
 	$updates['review-2026-12:move-in-retire']     = 'hx_cr_move_in_retire';
 	$updates['review-2026-12:building-hope']      = 'hx_cr_building_hope';
 	$updates['review-2026-12:referring-haliko']   = 'hx_cr_referring_haliko';
