@@ -13,6 +13,8 @@
  *   - "Building Hope": the permanent home is open (it said "opening in Q2 of 2026")
  *   - Information for Referring Providers: Dr. Haliko no longer works here
  *
+ *   - Home "Experience True Healing": the H-E-L-I-X-O-N-A letters and words → the logo
+ *
  * Undo: before the first change the page's Elementor data is kept in the custom field
  * _hx_backup_2026_12, and InnerFlow only becomes a draft.
  *
@@ -288,6 +290,80 @@ function hx_cr_referring_haliko() {
 	} );
 }
 
+/* Home: H-E-L-I-X-O-N-A letters → logo --------------------------------------- */
+
+/** The logo with dark letters (the site's logos are white, for black backgrounds), in the media library. */
+function hx_cr_dark_logo_id() {
+	$id = (int) get_option( 'hx_dark_logo_id' );
+	if ( $id && wp_get_attachment_url( $id ) ) {
+		return $id;
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$tmp = wp_tempnam( 'helixona-logo-dark.png' );
+	if ( ! $tmp || ! copy( get_stylesheet_directory() . '/assets/img/helixona-logo-dark.png', $tmp ) ) {
+		return 0;
+	}
+	$id = media_handle_sideload( [ 'name' => 'helixona-logo-dark.png', 'tmp_name' => $tmp ], 0, 'Helixona' );
+	if ( is_wp_error( $id ) ) {
+		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		return 0;
+	}
+	update_post_meta( $id, '_wp_attachment_image_alt', 'Helixona' );
+	update_option( 'hx_dark_logo_id', $id, false );
+	return $id;
+}
+
+function hx_cr_home_logo() {
+	$home_id = (int) get_option( 'page_on_front' );
+	$raw     = $home_id ? get_post_meta( $home_id, '_elementor_data', true ) : '';
+	if ( ! is_string( $raw ) || false === strpos( $raw, 'Innovations Unknown' ) ) {
+		return true;
+	}
+	$data = json_decode( $raw, true );
+	$logo = is_array( $data ) ? hx_cr_dark_logo_id() : 0;
+	if ( ! $logo ) {
+		return false;
+	}
+	$found = false;
+	$walk  = function ( &$nodes ) use ( &$walk, &$found, $logo ) {
+		foreach ( $nodes as &$node ) {
+			// The grid with the eight letters, and only if it still holds them.
+			if ( '9270ef5' === ( $node['id'] ?? '' ) && 8 === count( $node['elements'] ?? [] ) ) {
+				$node  = [
+					'id'         => '9270ef6',
+					'elType'     => 'widget',
+					'widgetType' => 'image',
+					'isInner'    => false,
+					'settings'   => [
+						'image'        => [ 'id' => $logo, 'url' => wp_get_attachment_url( $logo ), 'alt' => 'Helixona', 'source' => 'library' ],
+						'image_size'   => 'full',
+						'align'        => 'center',
+						'width'        => [ 'unit' => 'px', 'size' => 520, 'sizes' => [] ],
+						'width_mobile' => [ 'unit' => '%', 'size' => 90, 'sizes' => [] ],
+						'_padding'     => [ 'unit' => 'px', 'top' => '24', 'right' => '0', 'bottom' => '24', 'left' => '0', 'isLinked' => false ],
+					],
+					'elements'   => [],
+				];
+				$found = true;
+			} elseif ( ! empty( $node['elements'] ) ) {
+				$walk( $node['elements'] );
+			}
+		}
+	};
+	$walk( $data );
+	if ( ! $found ) {
+		return false;
+	}
+	add_post_meta( $home_id, '_hx_backup_2026_12_home_logo', wp_slash( $raw ), true );
+	update_post_meta( $home_id, '_elementor_data', wp_slash( wp_json_encode( $data ) ) );
+	delete_post_meta( $home_id, '_elementor_css' );
+	delete_post_meta( $home_id, '_elementor_element_cache' );
+	hx_cu_flush_elementor();
+	return true;
+}
+
 add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['review-2026-12:blog-links']         = 'hx_cr_blog_links';
 	$updates['review-2026-12:innerflow-mentions'] = 'hx_cr_innerflow_mentions';
@@ -298,5 +374,6 @@ add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['review-2026-12:move-in-retire']     = 'hx_cr_move_in_retire';
 	$updates['review-2026-12:building-hope']      = 'hx_cr_building_hope';
 	$updates['review-2026-12:referring-haliko']   = 'hx_cr_referring_haliko';
+	$updates['review-2026-12:home-logo']         = 'hx_cr_home_logo';
 	return $updates;
 } );
