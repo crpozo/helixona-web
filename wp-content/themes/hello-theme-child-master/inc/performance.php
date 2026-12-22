@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '11' );
+define( 'HX_PERF_VER', '12' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -398,12 +398,11 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 		return false !== stripos( $f[1], 'font-display' ) ? $f[0] : '@font-face{' . rtrim( trim( $f[1] ), ';' ) . ';font-display:swap}';
 	}, $css );
 
-	// One declaration per font left out above, pointing nowhere: the page behaves exactly as it does today
-	// (the next font in each list is used), also on a device that happens to have a font of that name installed.
+	// One declaration per font left out above, for a single character nobody uses and with no file behind
+	// it. The name stays taken, so the browser goes on to the next font of each list, as it does today,
+	// also on a device that happens to have a font of that name installed.
 	foreach ( array_keys( $dead ) as $family ) {
-		if ( ! preg_match( '/@font-face\s*\{[^}]*font-family\s*:\s*["\']?' . preg_quote( $family, '/' ) . '["\']?\s*[;}]/i', $css ) ) {
-			$css .= '@font-face{font-family:"' . str_replace( [ '"', '\\' ], '', $family ) . '";src:local("hx-font-not-available")}';
-		}
+		$css .= '@font-face{font-family:"' . str_replace( [ '"', '\\' ], '', $family ) . '";src:url("data:font/woff2;base64,") format("woff2");unicode-range:U+F8FF}';
 	}
 
 	// Background images: the WebP copy, and a phone-sized one for the big ones.
