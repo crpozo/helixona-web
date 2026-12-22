@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '7' );
+define( 'HX_PERF_VER', '8' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 1080 );
@@ -395,7 +395,7 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 		return;
 	}
 
-	if ( ! wp_mkdir_p( dirname( $dest ) ) ) {
+	if ( ! hx_perf_mkdir( dirname( $dest ) ) ) {
 		return;
 	}
 	$tmp = $dest . '.' . wp_rand() . '.tmp';
@@ -639,6 +639,30 @@ function hx_perf_queue( $add = null ) {
 	return $q;
 }
 
+/** Creates a folder inside the cache, with an empty index.html in each level so its contents are not listed. */
+function hx_perf_mkdir( $dir ) {
+	$c = hx_perf_ctx();
+	if ( ! wp_mkdir_p( $dir ) ) {
+		return false;
+	}
+	$dir = untrailingslashit( wp_normalize_path( $dir ) );
+	while ( 0 === strpos( $dir, $c['cache_dir'] ) ) {
+		if ( ! is_file( $dir . '/index.html' ) ) {
+			@file_put_contents( $dir . '/index.html', '' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+		if ( $dir === $c['cache_dir'] ) {
+			break;
+		}
+		$dir = dirname( $dir );
+	}
+	return true;
+}
+
+/** The GD library first: it needs less memory than ImageMagick on shared hosting. */
+function hx_perf_editors( $editors ) {
+	return [ 'WP_Image_Editor_GD', 'WP_Image_Editor_Imagick' ];
+}
+
 /** Makes one copy. True when a file was written. */
 function hx_perf_make( $src, $width, $dest ) {
 	if ( ! is_file( $src ) ) {
@@ -647,55 +671,54 @@ function hx_perf_make( $src, $width, $dest ) {
 	if ( is_file( $dest ) && filemtime( $dest ) >= filemtime( $src ) ) {
 		return false;
 	}
-	$skip = function () use ( $dest ) {
-		if ( wp_mkdir_p( dirname( $dest ) ) ) {
-			file_put_contents( $dest . '.skip', '' );
-		}
+	if ( ! hx_perf_mkdir( dirname( $dest ) ) ) {
 		return false;
-	};
+	}
+	// Marked as "do not try again" before starting, so an image that makes the server give up half way
+	// (memory, time) is left alone from then on. The mark is taken away when the copy is written.
+	file_put_contents( $dest . '.skip', '' );
+
 	$size = @getimagesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-	if ( ! $size || ! in_array( $size[2], [ IMAGETYPE_JPEG, IMAGETYPE_PNG ], true ) || $size[0] * $size[1] > 36000000 ) {
-		return $skip();
+	if ( ! $size || ! in_array( $size[2], [ IMAGETYPE_JPEG, IMAGETYPE_PNG ], true ) || $size[0] * $size[1] > 30000000 ) {
+		return false;
 	}
 	if ( $width && $size[0] <= $width ) {
-		return $skip();
-	}
-	if ( ! function_exists( 'wp_get_image_editor' ) ) {
-		require_once ABSPATH . WPINC . '/media.php';
+		return false;
 	}
 	wp_raise_memory_limit( 'image' );
-	$editor = wp_get_image_editor( $src );
+	add_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
+	$editor = wp_get_image_editor( $src, [ 'output_mime_type' => 'image/webp' ] );
+	remove_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
 	if ( is_wp_error( $editor ) ) {
-		return $skip();
-	}
-	if ( ! call_user_func( [ get_class( $editor ), 'supports_mime_type' ], 'image/webp' ) ) {
-		update_option( 'hx_perf_nowebp', 1, false ); // this server cannot write WebP: stop asking
+		if ( ! wp_image_editor_supports( [ 'output_mime_type' => 'image/webp' ] ) ) {
+			update_option( 'hx_perf_nowebp', 1, false ); // this server cannot write WebP: stop asking
+			@unlink( $dest . '.skip' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
 		return false;
 	}
 	if ( $width ) {
 		$done = $editor->resize( $width, null, false );
 		if ( is_wp_error( $done ) ) {
-			return $skip();
+			return false;
 		}
 	}
-	$editor->set_quality( 80 );
-	if ( ! wp_mkdir_p( dirname( $dest ) ) ) {
-		return false;
-	}
+	$editor->set_quality( $width ? 72 : 78 );
 	$tmp   = dirname( $dest ) . '/tmp-' . wp_rand() . '.webp';
 	$saved = $editor->save( $tmp, 'image/webp' );
-	if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) ) {
-		return $skip();
+	if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) || ! filesize( $saved['path'] ) ) {
+		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		return false;
 	}
 	// A same-size copy has to be clearly lighter, or the original stays.
 	if ( ! $width && filesize( $saved['path'] ) > 0.9 * filesize( $src ) ) {
 		unlink( $saved['path'] );
-		return $skip();
+		return false;
 	}
 	if ( ! rename( $saved['path'], $dest ) ) {
 		@unlink( $saved['path'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		return false;
 	}
+	@unlink( $dest . '.skip' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	return true;
 }
 
@@ -708,33 +731,44 @@ function hx_perf_work( $seconds ) {
 	if ( get_transient( 'hx_perf_lock' ) ) {
 		return;
 	}
-	set_transient( 'hx_perf_lock', 1, 90 );
+	set_transient( 'hx_perf_lock', 1, 60 );
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
 	$until = microtime( true ) + $seconds;
-	$made  = 0;
 	while ( $list && microtime( true ) < $until ) {
 		$job = array_shift( $list );
-		if ( is_array( $job ) && 3 === count( $job ) ) {
-			try {
-				$made += hx_perf_make( (string) $job[0], (int) $job[1], (string) $job[2] ) ? 1 : 0;
-			} catch ( \Throwable $e ) {
-				$made += 0;
+		// The list is saved before each image: if this one stops the run, the next run starts after it.
+		update_option( 'hx_perf_todo', $list, false );
+		if ( ! is_array( $job ) || 3 !== count( $job ) ) {
+			continue;
+		}
+		// Left behind by a run that was cut short.
+		foreach ( (array) glob( dirname( (string) $job[2] ) . '/tmp-*.webp' ) as $old ) {
+			if ( is_file( $old ) && filemtime( $old ) < time() - 300 ) {
+				@unlink( $old ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			}
+		}
+		try {
+			$made = hx_perf_make( (string) $job[0], (int) $job[1], (string) $job[2] );
+		} catch ( \Throwable $e ) {
+			$made = false;
+		}
+		if ( $made ) {
+			// The style sheet is rebuilt with the new copy.
+			update_option( 'hx_perf_gen', (int) get_option( 'hx_perf_gen', 0 ) + 1, false );
 		}
 		if ( get_option( 'hx_perf_nowebp' ) ) {
 			$list = [];
+			update_option( 'hx_perf_todo', $list, false );
 		}
 	}
-	update_option( 'hx_perf_todo', $list, false );
 	if ( ! $list ) {
 		delete_option( 'hx_perf_since' );
 	}
-	if ( $made ) {
-		// The style sheet is rebuilt with the new copies.
-		update_option( 'hx_perf_gen', (int) get_option( 'hx_perf_gen', 0 ) + 1, false );
-	}
 	delete_transient( 'hx_perf_lock' );
 	if ( $list && ! wp_next_scheduled( 'hx_perf_cron' ) ) {
-		wp_schedule_single_event( time() + 30, 'hx_perf_cron' );
+		wp_schedule_single_event( time() + 20, 'hx_perf_cron' );
 	}
 }
 
