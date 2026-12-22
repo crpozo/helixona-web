@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '18' );
+define( 'HX_PERF_VER', '19' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -208,6 +208,7 @@ function hx_perf_replace( $pattern, $callback, $text ) {
    -------------------------------------------------------------------------- */
 
 function hx_perf_process( $html ) {
+	$html     = hx_perf_icons( $html );
 	$head_end = stripos( $html, '</head>' );
 	$head     = substr( $html, 0, $head_end );
 	$body     = substr( $html, $head_end );
@@ -228,6 +229,71 @@ function hx_perf_process( $html ) {
 		$html   = substr( $html, 0, $pos ) . $loader . substr( $html, $pos );
 	}
 	return $html;
+}
+
+/* --------------------------------------------------------------------------
+   Icon font
+   -------------------------------------------------------------------------- */
+
+/**
+ * Material Symbols: the whole set is a 3.9 MB font. Google sends only the icons named in the address,
+ * so the page asks for the ones it shows (a few KB). If a script later shows an icon that was not in
+ * the page, the whole set is loaded then, as before.
+ */
+function hx_perf_icons( $html ) {
+	if ( false === stripos( $html, 'Material+Symbols' ) || false === strpos( $html, 'material-symbols-' ) ) {
+		return $html;
+	}
+	if ( ! preg_match_all( '/<link\b[^>]*Material\+Symbols[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE ) ) {
+		return $html;
+	}
+	preg_match_all( '/class=(["\'])[^"\']*\bmaterial-symbols-[a-z]+[^"\']*\1[^>]*>\s*([a-z0-9_]+)\s*</', $html, $n );
+	$names = array_values( array_unique( $n[2] ) );
+	sort( $names, SORT_STRING );
+	if ( ! $names || count( $names ) > 150 ) {
+		return $html;
+	}
+	$head_end = (int) stripos( $html, '</head>' );
+	$seen     = [];
+	$full     = [];
+	$edits    = [];
+	foreach ( $m[0] as $hit ) {
+		list( $tag, $at ) = $hit;
+		$a = hx_perf_attrs( $tag );
+		if ( empty( $a['rel'] ) || 'stylesheet' !== strtolower( (string) $a['rel'] ) || empty( $a['href'] ) || isset( $a['onload'] ) ) {
+			continue;
+		}
+		$href = html_entity_decode( (string) $a['href'], ENT_QUOTES );
+		if ( ! preg_match( '#^(?:https?:)?//fonts\.googleapis\.com/css2\?#i', $href ) || false !== strpos( $href, 'icon_names=' ) || false !== strpos( $href, 'text=' ) ) {
+			continue;
+		}
+		if ( isset( $seen[ $href ] ) ) {
+			$edits[] = [ $at, strlen( $tag ), '' ]; // the same file asked for twice
+			continue;
+		}
+		$seen[ $href ] = true;
+		$full[]        = $href;
+		$new           = '<link rel="stylesheet" href="' . esc_url( $href . '&icon_names=' . implode( ',', $names ) ) . '"';
+		// In the head the style-sheet step takes it from here; further down it is loaded without holding the page.
+		$new    .= $at > $head_end ? ' media="print" onload="this.media=\'all\'">' : ' media="all">';
+		$edits[] = [ $at, strlen( $tag ), $new ];
+	}
+	if ( ! $full ) {
+		return $html;
+	}
+	usort( $edits, function ( $x, $y ) {
+		return $y[0] - $x[0];
+	} );
+	foreach ( $edits as $e ) {
+		$html = substr( $html, 0, $e[0] ) . $e[2] . substr( $html, $e[0] + $e[1] );
+	}
+	$watch = '<script>(function(){var have=' . wp_json_encode( array_fill_keys( $names, 1 ) ) . ',full=' . wp_json_encode( $full ) . ',done=0,t=0,ob;'
+		. 'function chk(){if(done)return;var e=document.querySelectorAll(\'[class*="material-symbols-"]\');for(var i=0;i<e.length;i++){var x=(e[i].textContent||"").trim();'
+		. 'if(x&&!have[x]){done=1;if(ob)ob.disconnect();full.forEach(function(h){var l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l)});return}}}'
+		. 'if(window.MutationObserver){ob=new MutationObserver(function(){clearTimeout(t);t=setTimeout(chk,150)});ob.observe(document.documentElement,{childList:true,subtree:true,characterData:true})}'
+		. 'if(document.readyState==="loading")addEventListener("DOMContentLoaded",chk);else chk()})();</script>';
+	$pos   = strripos( $html, '</body>' );
+	return false === $pos ? $html : substr( $html, 0, $pos ) . $watch . substr( $html, $pos );
 }
 
 /* --------------------------------------------------------------------------
