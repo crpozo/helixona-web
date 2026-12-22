@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '16' );
+define( 'HX_PERF_VER', '17' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -726,6 +726,11 @@ function hx_perf_editors( $editors ) {
 	return [ 'WP_Image_Editor_GD', 'WP_Image_Editor_Imagick' ];
 }
 
+/** For PNGs with a colour palette: GD stops the whole request when asked to write those as WebP. */
+function hx_perf_editors_palette( $editors ) {
+	return [ 'WP_Image_Editor_Imagick' ];
+}
+
 /** Makes one copy. True when a file was written. */
 function hx_perf_make( $src, $width, $dest ) {
 	if ( ! is_file( $src ) ) {
@@ -754,11 +759,14 @@ function hx_perf_make( $src, $width, $dest ) {
 	if ( $limit > 0 && memory_get_usage() + $size[0] * $size[1] * 7 > $limit ) {
 		return false;
 	}
-	add_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
+	// Byte 25 of a PNG is its colour type; 3 means a palette.
+	$palette = IMAGETYPE_PNG === $size[2] && 3 === ord( (string) substr( (string) file_get_contents( $src, false, null, 25, 1 ), 0, 1 ) );
+	$pick    = $palette ? 'hx_perf_editors_palette' : 'hx_perf_editors';
+	add_filter( 'wp_image_editors', $pick, 99 );
 	$editor = wp_get_image_editor( $src, [ 'output_mime_type' => 'image/webp' ] );
-	remove_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
+	remove_filter( 'wp_image_editors', $pick, 99 );
 	if ( is_wp_error( $editor ) ) {
-		if ( ! wp_image_editor_supports( [ 'output_mime_type' => 'image/webp' ] ) ) {
+		if ( ! $palette && ! wp_image_editor_supports( [ 'output_mime_type' => 'image/webp' ] ) ) {
 			update_option( 'hx_perf_nowebp', 1, false ); // this server cannot write WebP: stop asking
 			@unlink( $dest . '.skip' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		}
