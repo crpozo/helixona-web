@@ -126,8 +126,17 @@
 		};
 		pre.src = item.src;
 	}
-	// Straight away: the script is deferred, so the page is parsed and <body> exists; no waiting for the rest
-	// of the page (video, fonts, other images) to finish.
-	if (document.body) start();
-	else document.addEventListener('DOMContentLoaded', start);
+	// Once the page itself has finished loading (or after four seconds, whichever comes first): at close to
+	// half a megabyte the graphic would otherwise slow down the page's own first screen on a phone connection.
+	var started = false;
+	function begin() {
+		if (started) return;
+		started = true;
+		start();
+	}
+	if (document.readyState === 'complete') begin();
+	else {
+		window.addEventListener('load', begin);
+		setTimeout(begin, 4000);
+	}
 })();
