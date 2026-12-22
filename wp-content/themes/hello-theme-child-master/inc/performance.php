@@ -14,9 +14,9 @@
  *     background images in a phone size) and those are sent instead. The originals are never
  *     changed. The copies are made in the background, a few at a time, so a page can take a few
  *     visits to be at its lightest.
- *   - Fonts: files that the style sheets still ask from the old development address are taken
- *     from this site, text shows at once in a fallback font, and the icon fonts are only loaded on
- *     pages that use them.
+ *   - Fonts: text shows at once in a fallback font, the icon fonts are only loaded on pages that
+ *     use them, and font files the browser would refuse anyway are no longer asked for (see
+ *     hx_perf_local_fonts() for the Google Fonts that have never shown on this site).
  *
  * Look at a page without any of this: add ?hx_perf=0 to its address.
  * Turn it off for the whole site: define( 'HX_PERF', false ); in wp-config.php.
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '9' );
+define( 'HX_PERF_VER', '10' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -246,7 +246,7 @@ function hx_perf_styles( $head, $body ) {
 	$files   = []; // [ path, media, address ]
 	$tags    = []; // [ offset, length ] of the tags that go into the one file
 	$edits   = []; // [ offset, length, replacement ] for the other tags
-	$sig     = HX_PERF_VER . '|' . (int) get_option( 'hx_perf_gen', 0 ) . '|' . $c['uploads_url'];
+	$sig     = HX_PERF_VER . '|' . (int) get_option( 'hx_perf_gen', 0 ) . '|' . $c['uploads_url'] . '|' . (int) hx_perf_local_fonts();
 	foreach ( $m[0] as $hit ) {
 		list( $tag, $at ) = $hit;
 		$a = hx_perf_attrs( $tag );
@@ -306,6 +306,23 @@ function hx_perf_styles( $head, $body ) {
 	return [ $head, $bg_map ];
 }
 
+/**
+ * Elementor's copies of the Google Fonts (Roboto, Open Sans, Inter, Roboto Slab) are listed in style sheets
+ * that still point at the old development address. A browser does not accept a font from another site
+ * unless that site allows it, and that one does not: those fonts have never shown on this site, and
+ * visitors see their device's own sans-serif font instead.
+ *
+ * By default the page keeps looking the way it does today: those dead font declarations are left out
+ * (the browser no longer asks for files it then throws away). To show the fonts the design names, from
+ * this site's own copies of the files, add  define( 'HX_PERF_LOCAL_FONTS', true );  to wp-config.php.
+ * The text then changes font and may wrap differently, so look at the pages after turning it on.
+ * The lasting fix is in WordPress: Elementor > Tools > Regenerate Files & Data (and clearing the
+ * Google Fonts files there) rewrites those style sheets with this site's address.
+ */
+function hx_perf_local_fonts() {
+	return (bool) apply_filters( 'hx_perf_local_fonts', defined( 'HX_PERF_LOCAL_FONTS' ) && HX_PERF_LOCAL_FONTS );
+}
+
 /** Writes the one style sheet and the list of its background images. Nothing is written if any part fails. */
 function hx_perf_build_css( $files, $dest, $map_dest ) {
 	$c   = hx_perf_ctx();
@@ -330,7 +347,11 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 				return $u[0];
 			}
 			if ( preg_match( '#^(?:https?:)?//([^/]+)(/.*)$#i', $url, $p ) ) {
-				// A file this site also has in its own media library (style sheets copied from the old development address).
+				// A file this site also has in its own media library (style sheets copied from the old development
+				// address). Web fonts are a case apart, see hx_perf_local_fonts().
+				if ( preg_match( '/\.(?:woff2?|ttf|otf|eot)(?:[?\#]|$)/i', $p[2] ) && ! hx_perf_local_fonts() ) {
+					return $u[0];
+				}
 				if ( strtolower( $p[1] ) !== $c['host'] && preg_match( '#/wp-content/uploads/([^?\#]+)#', $p[2], $rel ) && false === strpos( $rel[1], '..' ) && is_file( $c['uploads_dir'] . '/' . rawurldecode( $rel[1] ) ) ) {
 					return 'url("' . $c['uploads_path'] . '/' . $rel[1] . '")';
 				}
@@ -355,7 +376,15 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 	// Web fonts: text shows at once in a fallback font while a font is on its way, and the declarations
 	// for alphabets the site is not written in (Cyrillic, Greek, Vietnamese: hundreds of them in the
 	// Google Fonts files) are left out. Text in those alphabets would simply use the device's own font.
-	$css = hx_perf_replace( '/@font-face\s*\{([^}]*)\}/i', function ( $f ) {
+	$css = hx_perf_replace( '/@font-face\s*\{([^}]*)\}/i', function ( $f ) use ( $c ) {
+		// Fonts the style sheet asks from another WordPress site's media library: browsers refuse them (see hx_perf_local_fonts).
+		if ( preg_match_all( '#url\(\s*["\']?(?:https?:)?//([^/"\')]+)(/[^"\')]*)#i', $f[1], $srcs, PREG_SET_ORDER ) ) {
+			foreach ( $srcs as $src ) {
+				if ( strtolower( $src[1] ) !== $c['host'] && false !== strpos( $src[2], '/wp-content/uploads/' ) ) {
+					return '';
+				}
+			}
+		}
 		if ( preg_match( '/unicode-range\s*:\s*([^;}]+)/i', $f[1], $range ) ) {
 			$r = strtoupper( trim( $range[1] ) );
 			if ( false === strpos( $r, 'U+0000-00FF' ) && 0 !== strpos( $r, 'U+0100' ) && false === strpos( $r, 'U+00' ) ) {
