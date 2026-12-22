@@ -11,6 +11,8 @@ WordPress child theme for helixona.com (parent theme: Hello Elementor).
   - `assets/js/become-a-patient-api.js`: submission (contact → WordPress, health answers → AWS only)
   - `inc/become-a-patient.php`: page setup, AJAX handler and e-mails
   - `inc/soli-widget.php`, `assets/js/soli-widget.js`, `assets/css/soli-widget.css`: Soli on the website (the golden sphere, bottom right; on by default on the development site only, Settings → Reading)
+  - `inc/performance.php`: page speed. Works on the finished HTML of every public page: one style sheet per page (kept in `wp-content/uploads/hx-perf/`), scripts that run after the page is drawn, Analytics loaded at the first interaction, WebP copies of media library images made in the background, the first-screen background preloaded. Add `?hx_perf=0` to any address to see the page without it; `define( 'HX_PERF', false );` in `wp-config.php` turns it off for a site
+  - `assets/fonts/`, `assets/css/hx-fonts.css`: Manrope and Playfair Display, served from the theme
 - `infra/soli-web/`: Soli's service for the website (AWS Lambda `helixona-soli-web`): `deploy.sh` for AWS CloudShell, `node test.mjs` to check it, `node local.mjs` to try the widget without AWS, `node build-knowledge.mjs` to refresh the shipped copy of the site's text
 - `local-wp/`: Docker setup to run WordPress locally with the theme mounted
 
