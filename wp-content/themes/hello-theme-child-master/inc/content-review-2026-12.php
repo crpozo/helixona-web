@@ -318,7 +318,7 @@ function hx_cr_dark_logo_id() {
 function hx_cr_home_logo() {
 	$home_id = (int) get_option( 'page_on_front' );
 	$raw     = $home_id ? get_post_meta( $home_id, '_elementor_data', true ) : '';
-	if ( ! is_string( $raw ) || false === strpos( $raw, 'Innovations Unknown' ) ) {
+	if ( ! is_string( $raw ) || ( false === strpos( $raw, 'Innovations Unknown' ) && false === strpos( $raw, '"9270ef6"' ) ) ) {
 		return true;
 	}
 	$data = json_decode( $raw, true );
@@ -329,8 +329,9 @@ function hx_cr_home_logo() {
 	$found = false;
 	$walk  = function ( &$nodes ) use ( &$walk, &$found, $logo ) {
 		foreach ( $nodes as &$node ) {
-			// The grid with the eight letters, and only if it still holds them.
-			if ( '9270ef5' === ( $node['id'] ?? '' ) && 8 === count( $node['elements'] ?? [] ) ) {
+			// The grid with the eight letters (only if it still holds them), or the logo a first version put there.
+			$id = $node['id'] ?? '';
+			if ( '9270ef6' === $id || ( '9270ef5' === $id && 8 === count( $node['elements'] ?? [] ) ) ) {
 				$node  = [
 					'id'         => '9270ef6',
 					'elType'     => 'widget',
@@ -340,6 +341,7 @@ function hx_cr_home_logo() {
 						'image'        => [ 'id' => $logo, 'url' => wp_get_attachment_url( $logo ), 'alt' => 'Helixona', 'source' => 'library' ],
 						'image_size'   => 'full',
 						'align'        => 'center',
+						'_element_width' => 'inherit', // full width of the row, so "center" is the centre of the section
 						'width'        => [ 'unit' => 'px', 'size' => 520, 'sizes' => [] ],
 						'width_mobile' => [ 'unit' => '%', 'size' => 90, 'sizes' => [] ],
 						'_padding'     => [ 'unit' => 'px', 'top' => '24', 'right' => '0', 'bottom' => '24', 'left' => '0', 'isLinked' => false ],
@@ -374,6 +376,6 @@ add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['review-2026-12:move-in-retire']     = 'hx_cr_move_in_retire';
 	$updates['review-2026-12:building-hope']      = 'hx_cr_building_hope';
 	$updates['review-2026-12:referring-haliko']   = 'hx_cr_referring_haliko';
-	$updates['review-2026-12:home-logo']         = 'hx_cr_home_logo';
+	$updates['review-2026-12:home-logo-centred'] = 'hx_cr_home_logo';
 	return $updates;
 } );
