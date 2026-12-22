@@ -29,10 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '8' );
+define( 'HX_PERF_VER', '9' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
-define( 'HX_PERF_PHONE_W', 1080 );
+define( 'HX_PERF_PHONE_W', 960 );
 
 /* --------------------------------------------------------------------------
    When it runs
@@ -352,8 +352,16 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 		$css .= ( 'all' === $media || '' === $media ) ? $part . "\n" : '@media ' . $media . '{' . $part . "}\n";
 	}
 
-	// Text shows at once in a fallback font while a web font is on its way.
+	// Web fonts: text shows at once in a fallback font while a font is on its way, and the declarations
+	// for alphabets the site is not written in (Cyrillic, Greek, Vietnamese: hundreds of them in the
+	// Google Fonts files) are left out. Text in those alphabets would simply use the device's own font.
 	$css = hx_perf_replace( '/@font-face\s*\{([^}]*)\}/i', function ( $f ) {
+		if ( preg_match( '/unicode-range\s*:\s*([^;}]+)/i', $f[1], $range ) ) {
+			$r = strtoupper( trim( $range[1] ) );
+			if ( false === strpos( $r, 'U+0000-00FF' ) && 0 !== strpos( $r, 'U+0100' ) && false === strpos( $r, 'U+00' ) ) {
+				return '';
+			}
+		}
 		return false !== stripos( $f[1], 'font-display' ) ? $f[0] : '@font-face{' . rtrim( trim( $f[1] ), ';' ) . ';font-display:swap}';
 	}, $css );
 
@@ -375,7 +383,7 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 		$nested = false === $before || substr_count( $before, '{' ) !== substr_count( $before, '}' );
 		$size   = $nested ? false : @getimagesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		$phone  = '';
-		if ( $size && $size[0] > HX_PERF_PHONE_W * 1.2 ) {
+		if ( $size && $size[0] > HX_PERF_PHONE_W * 1.3 ) {
 			$phone = (string) hx_perf_variant( $src, HX_PERF_PHONE_W );
 			if ( $phone ) {
 				$out .= '@media(max-width:767px){' . trim( $r[1] ) . '{background-image:url("' . $phone . '")}}';
@@ -702,7 +710,7 @@ function hx_perf_make( $src, $width, $dest ) {
 			return false;
 		}
 	}
-	$editor->set_quality( $width ? 72 : 78 );
+	$editor->set_quality( $width ? 70 : 78 );
 	$tmp   = dirname( $dest ) . '/tmp-' . wp_rand() . '.webp';
 	$saved = $editor->save( $tmp, 'image/webp' );
 	if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) || ! filesize( $saved['path'] ) ) {
