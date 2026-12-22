@@ -9,6 +9,10 @@
  *   - Conditions page: browser tab said "Energetics"
  *   - "A New Era of Healing": subheading from the lab-testing article, and Dr. Haliko as current team
  *
+ *   - "Move-In Day" (same story as "Building Hope"): retired, 301 to it, blog card removed
+ *   - "Building Hope": the permanent home is open (it said "opening in Q2 of 2026")
+ *   - Information for Referring Providers: Dr. Haliko no longer works here
+ *
  * Undo: before the first change the page's Elementor data is kept in the custom field
  * _hx_backup_2026_12, and InnerFlow only becomes a draft.
  *
@@ -194,11 +198,105 @@ function hx_cr_new_era() {
 	} );
 }
 
+/* "Move-In Day" → "Building Hope" ------------------------------------------- */
+
+/**
+ * Take the "Move-In Day" card out of the Blogs template(s). Only the card itself: the container around all
+ * the cards has the same link stored (unused), so anything that holds other containers is kept.
+ * Works from the backup when there is one: the first version of this update removed that outer container on staging.
+ */
+function hx_cr_move_in_card() {
+	global $wpdb;
+	$ids  = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		"SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID
+		WHERE m.meta_key IN ( '_elementor_data', '_hx_backup_2026_12_move_in' ) AND m.meta_value LIKE '%move-in-day%' AND p.post_status = 'publish'"
+	);
+	$drop = function ( $nodes ) use ( &$drop ) {
+		$keep = [];
+		foreach ( $nodes as $node ) {
+			if ( 'container' === ( $node['elType'] ?? '' ) && preg_match( '#/move-in-day/?$#', (string) ( $node['settings']['link']['url'] ?? '' ) )
+				&& ! in_array( 'container', array_column( $node['elements'] ?? [], 'elType' ), true ) ) {
+				continue;
+			}
+			if ( ! empty( $node['elements'] ) ) {
+				$node['elements'] = $drop( $node['elements'] );
+			}
+			$keep[] = $node;
+		}
+		return $keep;
+	};
+	foreach ( $ids as $id ) {
+		$raw  = get_post_meta( $id, '_hx_backup_2026_12_move_in', true ) ?: get_post_meta( $id, '_elementor_data', true );
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : null;
+		if ( ! is_array( $data ) ) {
+			return false;
+		}
+		$new = $drop( $data );
+		if ( $new !== $data ) {
+			add_post_meta( $id, '_hx_backup_2026_12_move_in', wp_slash( $raw ), true );
+			update_post_meta( $id, '_elementor_data', wp_slash( wp_json_encode( $new ) ) );
+			delete_post_meta( $id, '_elementor_css' );
+			delete_post_meta( $id, '_elementor_element_cache' );
+		}
+	}
+	hx_cu_flush_elementor();
+	return true;
+}
+
+function hx_cr_move_in_retire() {
+	$post = get_page_by_path( 'move-in-day', OBJECT, 'post' );
+	return ! $post || 'publish' !== $post->post_status || hx_cr_update_post( [ 'ID' => $post->ID, 'post_status' => 'draft' ] );
+}
+
+add_action( 'template_redirect', function () {
+	if ( is_admin() || is_preview() || ! preg_match( '#/\d{4}/\d{2}/\d{2}/move-in-day/?$#', (string) wp_parse_url( add_query_arg( [] ), PHP_URL_PATH ) ) ) {
+		return;
+	}
+	$post = get_page_by_path( 'sample-blog-3', OBJECT, 'post' ); // "Building Hope: The First Days of Helixona"
+	if ( $post && 'publish' === $post->post_status ) {
+		wp_safe_redirect( get_permalink( $post ), 301 );
+		exit;
+	}
+}, 1 );
+
+function hx_cr_building_hope() {
+	$post = get_page_by_path( 'sample-blog-3', OBJECT, 'post' );
+	if ( ! $post ) {
+		return true;
+	}
+	$ok = hx_cr_edit_post( $post->ID, function ( $text ) {
+		if ( false === strpos( $text, 'Q2 of 2026' ) ) {
+			return $text;
+		}
+		$text = preg_replace( '#,\s*opening in\s*(?:<[^>]+>\s*)*Q2 of 2026(?:\s*</[^>]+>)*\s*(?:<[^>/]+>)?,\s*will take#u', ' is now open, and it takes', $text );
+		return str_replace(
+			[ 'It will be a true healing haven', 'Every detail is being designed' ],
+			[ 'It is a true healing haven', 'Every detail was designed' ],
+			$text
+		);
+	} );
+	$now = get_post_meta( $post->ID, '_elementor_data', true ) . get_post( $post->ID )->post_content;
+	return $ok && false === strpos( $now, 'Q2 of 2026' );
+}
+
+/* Information for Referring Providers --------------------------------------- */
+
+function hx_cr_referring_haliko() {
+	$page = get_page_by_path( 'information-for-referring-providers', OBJECT, 'page' );
+	return ! $page || hx_cr_edit_post( $page->ID, function ( $text ) {
+		return preg_replace( '#<li[^>]*>(?:(?!</?li).)*Haliko(?:(?!</?li).)*</li>\s*#s', '', $text );
+	} );
+}
+
 add_filter( 'hx_content_updates', function ( $updates ) {
 	$updates['review-2026-12:blog-links']         = 'hx_cr_blog_links';
 	$updates['review-2026-12:innerflow-mentions'] = 'hx_cr_innerflow_mentions';
 	$updates['review-2026-12:innerflow-retire']   = 'hx_cr_innerflow_retire';
 	$updates['review-2026-12:conditions-title']   = 'hx_cr_conditions_title';
 	$updates['review-2026-12:new-era']            = 'hx_cr_new_era';
+	$updates['review-2026-12:move-in-card-only']  = 'hx_cr_move_in_card';
+	$updates['review-2026-12:move-in-retire']     = 'hx_cr_move_in_retire';
+	$updates['review-2026-12:building-hope']      = 'hx_cr_building_hope';
+	$updates['review-2026-12:referring-haliko']   = 'hx_cr_referring_haliko';
 	return $updates;
 } );
