@@ -42,4 +42,9 @@ tema al sitio de la rama que cambió (`deploy/sync.sh`).
 - No subas contraseñas, llaves ni archivos `.env`. El repo es público.
 - `infra/soli-web/` es el servicio de AWS del asistente Soli. Cambiarlo aquí no
   lo despliega: lo ejecuta a mano quien tiene acceso a esa cuenta de AWS.
+- Velocidad: `inc/performance.php` reescribe el HTML final de cada página pública
+  (un solo CSS, scripts diferidos, imágenes WebP). Para descartar que un problema
+  venga de ahí, abre la página con `?hx_perf=0`. Al medir con Lighthouse o
+  PageSpeed, visita antes la página un par de veces: las copias WebP se generan
+  en segundo plano.
 - Copy del sitio en inglés. Conversación con el equipo en español.
