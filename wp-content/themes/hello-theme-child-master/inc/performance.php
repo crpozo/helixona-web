@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '10' );
+define( 'HX_PERF_VER', '11' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -376,11 +376,15 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 	// Web fonts: text shows at once in a fallback font while a font is on its way, and the declarations
 	// for alphabets the site is not written in (Cyrillic, Greek, Vietnamese: hundreds of them in the
 	// Google Fonts files) are left out. Text in those alphabets would simply use the device's own font.
-	$css = hx_perf_replace( '/@font-face\s*\{([^}]*)\}/i', function ( $f ) use ( $c ) {
+	$dead = [];
+	$css  = hx_perf_replace( '/@font-face\s*\{([^}]*)\}/i', function ( $f ) use ( $c, &$dead ) {
 		// Fonts the style sheet asks from another WordPress site's media library: browsers refuse them (see hx_perf_local_fonts).
 		if ( preg_match_all( '#url\(\s*["\']?(?:https?:)?//([^/"\')]+)(/[^"\')]*)#i', $f[1], $srcs, PREG_SET_ORDER ) ) {
 			foreach ( $srcs as $src ) {
 				if ( strtolower( $src[1] ) !== $c['host'] && false !== strpos( $src[2], '/wp-content/uploads/' ) ) {
+					if ( preg_match( '/font-family\s*:\s*["\']?([^;"\']+)/i', $f[1], $fam ) ) {
+						$dead[ trim( $fam[1] ) ] = true;
+					}
 					return '';
 				}
 			}
@@ -393,6 +397,14 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 		}
 		return false !== stripos( $f[1], 'font-display' ) ? $f[0] : '@font-face{' . rtrim( trim( $f[1] ), ';' ) . ';font-display:swap}';
 	}, $css );
+
+	// One declaration per font left out above, pointing nowhere: the page behaves exactly as it does today
+	// (the next font in each list is used), also on a device that happens to have a font of that name installed.
+	foreach ( array_keys( $dead ) as $family ) {
+		if ( ! preg_match( '/@font-face\s*\{[^}]*font-family\s*:\s*["\']?' . preg_quote( $family, '/' ) . '["\']?\s*[;}]/i', $css ) ) {
+			$css .= '@font-face{font-family:"' . str_replace( [ '"', '\\' ], '', $family ) . '";src:local("hx-font-not-available")}';
+		}
+	}
 
 	// Background images: the WebP copy, and a phone-sized one for the big ones.
 	$map = [];
@@ -617,7 +629,8 @@ function hx_perf_images( $html, $hero_is_background = false ) {
 			$new = preg_replace( '/\sfetchpriority=(["\'])high\1/i', '', $new );
 		}
 		if ( $at > $content_at && $content_at && ! preg_match( '/\s(?:loading|fetchpriority)=/i', $new ) ) {
-			if ( $first_kept ) {
+			// Only when the tag says how big the image is: the space is kept for it and nothing moves when it arrives.
+			if ( $first_kept && preg_match( '/\swidth=["\']?\d/i', $new ) && preg_match( '/\sheight=["\']?\d/i', $new ) ) {
 				$new = substr( $new, 0, 4 ) . ' loading="lazy"' . substr( $new, 4 );
 			}
 			$first_kept = true;
