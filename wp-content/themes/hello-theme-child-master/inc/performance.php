@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '20' );
+define( 'HX_PERF_VER', '21' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -209,6 +209,7 @@ function hx_perf_replace( $pattern, $callback, $text ) {
 
 function hx_perf_process( $html ) {
 	$html     = hx_perf_icons( $html );
+	$html     = hx_perf_inline_styles( $html );
 	$head_end = stripos( $html, '</head>' );
 	$head     = substr( $html, 0, $head_end );
 	$body     = substr( $html, $head_end );
@@ -475,33 +476,7 @@ function hx_perf_build_css( $files, $dest, $map_dest ) {
 
 	// Background images: the WebP copy, and a phone-sized one for the big ones.
 	$map = [];
-	$css = hx_perf_replace( '/([^{}]+)\{([^{}]*\bbackground(?:-image)?\s*:[^{};]*url\(\s*["\']?([^"\')]+)["\']?\s*\)[^{}]*)\}/i', function ( $r ) use ( &$map, $css ) {
-		$src = hx_perf_url_to_path( $r[3] );
-		if ( '' === $src || ! preg_match( '/\.(?:jpe?g|png)$/i', $src ) ) {
-			return $r[0];
-		}
-		$out  = $r[0];
-		$full = hx_perf_variant( $src, 0 );
-		$url  = $full ? $full : $r[3];
-		if ( $full ) {
-			$out = str_replace( $r[3], $full, $out );
-		}
-		// Only for rules that are not already inside an @media block.
-		$before = strstr( $css, $r[0], true );
-		$nested = false === $before || substr_count( $before, '{' ) !== substr_count( $before, '}' );
-		$size   = $nested ? false : @getimagesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-		$phone  = '';
-		if ( $size && $size[0] > HX_PERF_PHONE_W * 1.3 ) {
-			$phone = (string) hx_perf_variant( $src, HX_PERF_PHONE_W );
-			if ( $phone ) {
-				$out .= '@media(max-width:767px){' . trim( $r[1] ) . '{background-image:url("' . $phone . '")}}';
-			}
-		}
-		if ( ! $nested && preg_match( '/\.elementor-element-([a-z0-9]+)/', $r[1], $id ) && ! isset( $map[ $id[1] ] ) ) {
-			$map[ $id[1] ] = [ 'd' => $url, 'm' => $phone ];
-		}
-		return $out;
-	}, $css );
+	$css = hx_perf_css_backgrounds( $css, $map );
 
 	// Lighter to send: no line breaks or spaces that mean nothing.
 	$css = preg_replace( '/\s+/', ' ', $css );
@@ -546,6 +521,56 @@ function hx_perf_content_at( $html ) {
 }
 
 /**
+ * Background images in a piece of CSS: the WebP copy, and a phone-sized one for the big ones.
+ * $map receives, per Elementor element, the image it was given ( id => [ 'd' => address, 'm' => phone address ] ).
+ */
+function hx_perf_css_backgrounds( $css, &$map ) {
+	return hx_perf_replace( '/([^{}]+)\{([^{}]*\b(background(?:-image)?)\s*:([^{};]*url\(\s*["\']?([^"\')]+)["\']?\s*\)[^{};]*)[^{}]*)\}/i', function ( $r ) use ( &$map, $css ) {
+		$src = hx_perf_url_to_path( $r[5] );
+		if ( '' === $src || ! preg_match( '/\.(?:jpe?g|png)$/i', $src ) ) {
+			return $r[0];
+		}
+		$out  = $r[0];
+		$full = hx_perf_variant( $src, 0 );
+		$url  = $full ? $full : $r[5];
+		if ( $full ) {
+			$out = str_replace( $r[5], $full, $out );
+		}
+		// Only for rules that are not already inside an @media block.
+		$before = strstr( $css, $r[0], true );
+		$nested = false === $before || substr_count( $before, '{' ) !== substr_count( $before, '}' );
+		$size   = $nested ? false : @getimagesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$phone  = '';
+		// A value with more than the one image (a gradient over it, a second image) is repeated whole for
+		// phones, which is only safe for "background-image"; the short "background" would reset the rest.
+		$plain = 1 === substr_count( strtolower( $r[4] ), 'url(' ) && false === stripos( $r[4], 'gradient(' );
+		$long  = 'background-image' === strtolower( $r[3] );
+		if ( $size && $size[0] > HX_PERF_PHONE_W * 1.3 && ( $plain || $long ) ) {
+			$phone = (string) hx_perf_variant( $src, HX_PERF_PHONE_W );
+			if ( $phone ) {
+				$value = $plain ? 'url("' . $phone . '")' : trim( str_replace( $r[5], $phone, preg_replace( '/\s*!important\s*$/i', '', $r[4] ) ) );
+				$out  .= '@media(max-width:767px){' . trim( $r[1] ) . '{background-image:' . $value . ( false !== stripos( $r[4], '!important' ) ? '!important' : '' ) . '}}';
+			}
+		}
+		if ( ! $nested && preg_match( '/\.elementor-element-([a-z0-9]+)/', $r[1], $id ) && ! isset( $map[ $id[1] ] ) ) {
+			$map[ $id[1] ] = [ 'd' => $url, 'm' => $phone ];
+		}
+		return $out;
+	}, $css );
+}
+
+/** The same for the CSS written inside the page (Additional CSS, a page's own <style>). */
+function hx_perf_inline_styles( $html ) {
+	return hx_perf_replace( '#(<style\b[^>]*>)(.*?)(</style>)#is', function ( $m ) {
+		if ( ! preg_match( '/url\([^)]*\.(?:jpe?g|png)/i', $m[2] ) ) {
+			return $m[0];
+		}
+		$map = [];
+		return $m[1] . hx_perf_css_backgrounds( $m[2], $map ) . $m[3];
+	}, $html );
+}
+
+/**
  * Elementor "slideshow" backgrounds: their photos are named in the element's settings and put on the page
  * by a script, so they are neither in a style sheet nor in an <img>. The settings get the WebP copies, phones
  * get the phone-size ones, and $first receives the first photo when the slideshow opens the page.
@@ -560,7 +585,7 @@ function hx_perf_slideshows( $body, &$first ) {
 	$on_top = $start && $at > $start && $at - $start < 3000;
 	$phone  = [];
 	$seen   = 0;
-	$body   = hx_perf_replace( '/\sdata-settings="([^"]*background_slideshow_gallery&quot;:\[\{[^"]*)"/', function ( $m ) use ( &$phone, &$first, &$seen, $on_top ) {
+	$body   = hx_perf_replace( '/<[a-z]+\b[^>]*\sdata-settings="([^"]*background_slideshow_gallery&quot;:\[\{[^"]*)"[^>]*>/', function ( $m ) use ( &$phone, &$first, &$seen, $on_top ) {
 		$val  = $m[1];
 		$json = json_decode( html_entity_decode( $val, ENT_QUOTES ), true );
 		if ( ! is_array( $json ) || empty( $json['background_slideshow_gallery'] ) || ! is_array( $json['background_slideshow_gallery'] ) ) {
@@ -582,11 +607,11 @@ function hx_perf_slideshows( $body, &$first ) {
 				$phone[ str_replace( '/', '\\/', $use ) ] = str_replace( '/', '\\/', $small );
 			}
 			if ( 0 === $seen && 0 === $i && $on_top ) {
-				$first = [ 'd' => $use, 'm' => $small ];
+				$first = [ 'd' => $use, 'm' => $small, 'id' => preg_match( '/\belementor-element-([a-z0-9]+)/', $m[0], $id ) ? $id[1] : '' ];
 			}
 		}
 		++$seen;
-		return ' data-settings="' . $val . '"';
+		return str_replace( $m[1], $val, $m[0] );
 	}, $body );
 
 	$pos = strripos( $body, '</body>' );
@@ -620,6 +645,14 @@ function hx_perf_hero_preload( $head, $body, $bg_map, $slide = [] ) {
 		return $head;
 	}
 	$tag = '';
+	// The slideshow is put on the page by a script. Until then its box shows the same first photo, placed
+	// the same way, so the top of the page does not wait for the script.
+	if ( ! empty( $bg['id'] ) ) {
+		$rule = '.elementor-element.elementor-element-' . $bg['id'] . '{background-size:cover;background-position:center;background-image:url("%s")}';
+		$tag .= '<style id="hx-perf-slide">' . ( ! empty( $bg['m'] )
+			? '@media(max-width:767px){' . sprintf( $rule, esc_url( $bg['m'] ) ) . '}@media(min-width:768px){' . sprintf( $rule, esc_url( $bg['d'] ) ) . '}'
+			: sprintf( $rule, esc_url( $bg['d'] ) ) ) . '</style>' . "\n";
+	}
 	if ( ! empty( $bg['m'] ) ) {
 		$tag .= '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( $bg['m'] ) . '" media="(max-width:767px)">' . "\n";
 		$tag .= '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( $bg['d'] ) . '" media="(min-width:768px)">' . "\n";
