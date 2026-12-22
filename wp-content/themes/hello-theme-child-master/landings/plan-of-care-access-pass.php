@@ -45,7 +45,7 @@ return [
 			'type'       => 'text',
 			'id'         => 'pricing',
 			'heading'    => 'Pricing & Terms',
-			'paragraphs' => [ [ 'slot' => 'Final active pricing and terms (reconcile before publishing; do not publish unconfirmed pricing).', 'public' => 'Pricing and terms coming soon. Please call us for details.' ] ],
+			'paragraphs' => [ [ 'slot' => 'Final active pricing and terms (reconcile before publishing; do not publish unconfirmed pricing).' ] ],
 		],
 		[
 			'type'    => 'tiles',

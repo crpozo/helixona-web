@@ -66,6 +66,10 @@ $hx_tick = '<span class="hx-tick" aria-hidden="true"></span>';
 		if ( 'media' === $hx_type && ! current_user_can( 'edit_pages' ) && ! array_filter( array_column( $hx_s['items'], 'src' ) ) ) {
 			continue;
 		}
+		// Sections still waiting for copy: editors see what is missing, visitors never see a heading with nothing under it.
+		if ( ! current_user_can( 'edit_pages' ) && hx_landing_section_is_empty( $hx_s ) ) {
+			continue;
+		}
 		$hx_variant = $hx_s['variant'] ?? ( $hx_alt++ % 2 ? 'cream' : '' );
 		$hx_classes = 'hx-job__section hx-lp__section hx-lp__section--' . $hx_type . ( $hx_variant ? ' hx-job__section--' . $hx_variant : '' );
 		$hx_center  = ! empty( $hx_s['center'] ) || in_array( $hx_type, [ 'tiles', 'cta', 'media', 'people' ], true );

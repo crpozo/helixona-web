@@ -36,7 +36,7 @@ return [
 			'id'      => 'rates',
 			'heading' => 'Bundle Rates',
 			'columns' => [ 'Therapy', 'Single session', 'Bundle', 'Bundle price' ],
-			'rows'    => [ 'slot' => 'Approved cash rate table (reconcile with the latest pricing version). Retail/session comparison only where approved.', 'public' => 'Bundle pricing coming soon. Please call us for current rates.' ],
+			'rows'    => [ 'slot' => 'Approved cash rate table (reconcile with the latest pricing version). Retail/session comparison only where approved.' ],
 		],
 		[
 			'type'       => 'text',

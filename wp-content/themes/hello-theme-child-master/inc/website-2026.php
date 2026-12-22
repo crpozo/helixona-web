@@ -150,6 +150,24 @@ function hx_landing_list( $value ) {
 	return ( is_array( $value ) && ! isset( $value['slot'] ) ) ? $value : [ $value ];
 }
 
+/**
+ * A text, list or table section whose copy is all pending ( [ 'slot' => … ] without 'public' ).
+ * 'show_empty' => true keeps a section that works with just its heading and button.
+ */
+function hx_landing_section_is_empty( $section ) {
+	if ( ! empty( $section['show_empty'] ) || ! in_array( $section['type'] ?? 'text', [ 'text', 'list', 'table' ], true ) ) {
+		return false;
+	}
+	foreach ( [ 'intro', 'paragraphs', 'items', 'rows', 'note' ] as $field ) {
+		foreach ( hx_landing_list( $section[ $field ] ?? [] ) as $value ) {
+			if ( ! is_array( $value ) || ! isset( $value['slot'] ) || ! empty( $value['public'] ) ) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
 function hx_landing_buttons( $ctas, $center = false ) {
 	if ( empty( $ctas ) ) {
 		return '';

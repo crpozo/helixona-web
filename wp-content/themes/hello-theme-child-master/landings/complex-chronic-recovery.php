@@ -31,6 +31,7 @@ return [
 			'type'    => 'list',
 			'id'      => 'conditions',
 			'heading' => 'Conditions We Help',
+			'show_empty' => true, // the "All Conditions" button is useful on its own
 			'items'   => [
 				[ 'slot' => 'Short list of complex chronic conditions with links to existing condition pages (MCAS, EDS, POTS & dysautonomia, chronic fatigue, Lyme & co-infections, long COVID, mold illness).' ],
 			],

@@ -1306,6 +1306,8 @@ require_once get_stylesheet_directory() . '/inc/become-a-patient.php';
 require_once get_stylesheet_directory() . '/inc/community-calendar.php';
 require_once get_stylesheet_directory() . '/inc/holiday-popup.php';
 require_once get_stylesheet_directory() . '/inc/soli-widget.php';
+// One-time content fixes (blog links, InnerFlow retired, titles…) (Dec 2026).
+require_once get_stylesheet_directory() . '/inc/content-review-2026-12.php';
 require_once get_stylesheet_directory() . '/inc/performance.php';
 
 function hx_service_is_page() {
