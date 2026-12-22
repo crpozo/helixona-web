@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '14' );
+define( 'HX_PERF_VER', '15' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -862,7 +862,7 @@ function hx_perf_call_worker() {
 	);
 }
 
-add_action( 'init', function () {
+add_action( 'template_redirect', function () {
 	if ( ! isset( $_GET['hx_perf_work'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		return;
 	}
@@ -874,8 +874,9 @@ add_action( 'init', function () {
 		delete_transient( 'hx_perf_called' );
 		hx_perf_call_worker(); // the next stretch
 	}
-	exit( 'ok ' . ( is_array( $left ) ? count( $left ) : 0 ) );
-}, 1 );
+	echo 'ok ' . ( is_array( $left ) ? count( $left ) : 0 ); // phpcs:ignore WordPress.Security.EscapeOutput
+	exit;
+}, -2000 );
 
 add_action( 'hx_perf_cron', function () {
 	hx_perf_work( 20 );
