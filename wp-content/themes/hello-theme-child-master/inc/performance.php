@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '13' );
+define( 'HX_PERF_VER', '14' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -749,6 +749,11 @@ function hx_perf_make( $src, $width, $dest ) {
 		return false;
 	}
 	wp_raise_memory_limit( 'image' );
+	// An open image takes about 5 bytes per pixel, and the resized copy a little more.
+	$limit = wp_convert_hr_to_bytes( (string) ini_get( 'memory_limit' ) );
+	if ( $limit > 0 && memory_get_usage() + $size[0] * $size[1] * 7 > $limit ) {
+		return false;
+	}
 	add_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
 	$editor = wp_get_image_editor( $src, [ 'output_mime_type' => 'image/webp' ] );
 	remove_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
@@ -795,6 +800,8 @@ function hx_perf_work( $seconds ) {
 		return;
 	}
 	set_transient( 'hx_perf_lock', 1, 60 );
+	// If an image stops the run, the next one does not have to wait for the lock to run out.
+	register_shutdown_function( 'delete_transient', 'hx_perf_lock' );
 	if ( function_exists( 'set_time_limit' ) ) {
 		@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	}
@@ -835,6 +842,41 @@ function hx_perf_work( $seconds ) {
 	}
 }
 
+/**
+ * Asks this same site for a page that does nothing but work on the list, without waiting for it.
+ * This server only answers browsers, so WordPress's own scheduled tasks are not started by visits.
+ */
+function hx_perf_call_worker() {
+	if ( get_transient( 'hx_perf_lock' ) || get_transient( 'hx_perf_called' ) ) {
+		return;
+	}
+	set_transient( 'hx_perf_called', 1, 15 );
+	wp_remote_get(
+		add_query_arg( 'hx_perf_work', '1', home_url( '/' ) ),
+		[
+			'timeout'    => 0.01,
+			'blocking'   => false,
+			'sslverify'  => apply_filters( 'https_local_ssl_verify', false ),
+			'user-agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+		]
+	);
+}
+
+add_action( 'init', function () {
+	if ( ! isset( $_GET['hx_perf_work'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		return;
+	}
+	ignore_user_abort( true );
+	nocache_headers();
+	hx_perf_work( 20 );
+	$left = get_option( 'hx_perf_todo', [] );
+	if ( is_array( $left ) && $left ) {
+		delete_transient( 'hx_perf_called' );
+		hx_perf_call_worker(); // the next stretch
+	}
+	exit( 'ok ' . ( is_array( $left ) ? count( $left ) : 0 ) );
+}, 1 );
+
 add_action( 'hx_perf_cron', function () {
 	hx_perf_work( 20 );
 } );
@@ -866,6 +908,7 @@ add_action( 'shutdown', function () {
 	// The scheduled task above does the work away from visitors. Where the server can close the
 	// connection first, some of it is done right now as well. And if the list has been waiting for
 	// minutes, scheduled tasks are not running on this server: do a little here so it still gets done.
+	hx_perf_call_worker();
 	if ( function_exists( 'fastcgi_finish_request' ) ) {
 		fastcgi_finish_request();
 		hx_perf_work( 8 );
