@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '19' );
+define( 'HX_PERF_VER', '20' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -214,7 +214,9 @@ function hx_perf_process( $html ) {
 	$body     = substr( $html, $head_end );
 
 	list( $head, $bg_map ) = hx_perf_styles( $head, $body );
-	$head                  = hx_perf_hero_preload( $head, $body, $bg_map );
+	$slide                 = [];
+	$body                  = hx_perf_slideshows( $body, $slide );
+	$head                  = hx_perf_hero_preload( $head, $body, $bg_map, $slide );
 
 	$html  = $head . $body;
 	$delay = [];
@@ -544,18 +546,79 @@ function hx_perf_content_at( $html ) {
 }
 
 /**
+ * Elementor "slideshow" backgrounds: their photos are named in the element's settings and put on the page
+ * by a script, so they are neither in a style sheet nor in an <img>. The settings get the WebP copies, phones
+ * get the phone-size ones, and $first receives the first photo when the slideshow opens the page.
+ */
+function hx_perf_slideshows( $body, &$first ) {
+	$mark = 'background_slideshow_gallery&quot;:[{';
+	$at   = strpos( $body, $mark );
+	if ( false === $at ) {
+		return $body;
+	}
+	$start  = hx_perf_content_at( $body );
+	$on_top = $start && $at > $start && $at - $start < 3000;
+	$phone  = [];
+	$seen   = 0;
+	$body   = hx_perf_replace( '/\sdata-settings="([^"]*background_slideshow_gallery&quot;:\[\{[^"]*)"/', function ( $m ) use ( &$phone, &$first, &$seen, $on_top ) {
+		$val  = $m[1];
+		$json = json_decode( html_entity_decode( $val, ENT_QUOTES ), true );
+		if ( ! is_array( $json ) || empty( $json['background_slideshow_gallery'] ) || ! is_array( $json['background_slideshow_gallery'] ) ) {
+			return $m[0];
+		}
+		foreach ( array_values( $json['background_slideshow_gallery'] ) as $i => $item ) {
+			$url = is_array( $item ) && isset( $item['url'] ) ? (string) $item['url'] : '';
+			$src = preg_match( '/\.(?:jpe?g|png)$/i', $url ) ? hx_perf_url_to_path( $url ) : '';
+			if ( ! $src ) {
+				continue;
+			}
+			$full  = (string) hx_perf_variant( $src, 0 );
+			$small = (string) hx_perf_variant( $src, HX_PERF_PHONE_W );
+			$use   = $full ? $full : $url;
+			if ( $full ) {
+				$val = str_replace( esc_attr( str_replace( '/', '\\/', $url ) ), esc_attr( str_replace( '/', '\\/', $full ) ), $val );
+			}
+			if ( $small ) {
+				$phone[ str_replace( '/', '\\/', $use ) ] = str_replace( '/', '\\/', $small );
+			}
+			if ( 0 === $seen && 0 === $i && $on_top ) {
+				$first = [ 'd' => $use, 'm' => $small ];
+			}
+		}
+		++$seen;
+		return ' data-settings="' . $val . '"';
+	}, $body );
+
+	$pos = strripos( $body, '</body>' );
+	if ( $phone && false !== $pos ) {
+		// Runs while the page is read, before Elementor looks at the settings.
+		$swap = '<script data-hx-keep>(function(){if(!window.matchMedia||!matchMedia("(max-width:767px)").matches)return;var m=' . wp_json_encode( $phone ) . ';'
+			. 'document.querySelectorAll(\'[data-settings*="background_slideshow_gallery"]\').forEach(function(e){var s=e.getAttribute("data-settings");for(var k in m)s=s.split(k).join(m[k]);e.setAttribute("data-settings",s)})})();</script>';
+		$body = substr( $body, 0, $pos ) . $swap . substr( $body, $pos );
+	}
+	return $body;
+}
+
+/**
  * The first block of the page with a background image (the "hero") is what a visitor sees first, and the
  * browser only learns about that image after reading the style sheet. Tell it in the <head>.
  */
-function hx_perf_hero_preload( $head, $body, $bg_map ) {
-	if ( ! $bg_map ) {
-		return $head;
-	}
+function hx_perf_hero_preload( $head, $body, $bg_map, $slide = [] ) {
 	$start = hx_perf_content_at( $body );
-	if ( ! $start || ! preg_match( '/class="elementor-element elementor-element-([a-z0-9]+)[\s"]/', $body, $el, 0, $start ) || empty( $bg_map[ $el[1] ] ) ) {
+	$bg    = [];
+	// The first element of the content, and only when it is right where the content starts: on a page
+	// that is not built with Elementor the next such element is the footer.
+	if ( $start && $bg_map && preg_match( '/class="elementor-element elementor-element-([a-z0-9]+)[\s"]/', $body, $el, PREG_OFFSET_CAPTURE, $start )
+		&& $el[0][1] - $start < 3000 && ! empty( $bg_map[ $el[1][0] ] ) ) {
+		$bg = $bg_map[ $el[1][0] ];
+		hx_perf_note( 'hero=' . $el[1][0] );
+	} elseif ( $slide ) {
+		$bg = $slide;
+		hx_perf_note( 'hero=slideshow' );
+	}
+	if ( ! $bg ) {
 		return $head;
 	}
-	$bg  = $bg_map[ $el[1] ];
 	$tag = '';
 	if ( ! empty( $bg['m'] ) ) {
 		$tag .= '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( $bg['m'] ) . '" media="(max-width:767px)">' . "\n";
@@ -563,7 +626,6 @@ function hx_perf_hero_preload( $head, $body, $bg_map ) {
 	} else {
 		$tag .= '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( $bg['d'] ) . '">' . "\n";
 	}
-	hx_perf_note( 'hero=' . $el[1] );
 	// Early in the <head>, but after the viewport line: the browser needs it to know which of the two applies.
 	if ( preg_match( '/<meta\s+name=["\']viewport["\'][^>]*>/i', $head, $vp, PREG_OFFSET_CAPTURE ) ) {
 		$at = $vp[0][1] + strlen( $vp[0][0] );
@@ -750,7 +812,8 @@ function hx_perf_variant( $src, $width ) {
 	if ( is_file( $dest ) && filemtime( $dest ) >= filemtime( $src ) ) {
 		return $c['cache_url'] . '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $rel ) ) );
 	}
-	if ( is_file( $dest . '.skip' ) && filemtime( $dest . '.skip' ) >= filemtime( $src ) ) {
+	// An empty mark is from an earlier version that could not read some PNGs: those get one more try.
+	if ( is_file( $dest . '.skip' ) && filesize( $dest . '.skip' ) && filemtime( $dest . '.skip' ) >= filemtime( $src ) ) {
 		return ''; // tried before: the copy would not be lighter, or the image cannot be read
 	}
 	if ( ! get_option( 'hx_perf_nowebp' ) ) {
@@ -792,11 +855,6 @@ function hx_perf_editors( $editors ) {
 	return [ 'WP_Image_Editor_GD', 'WP_Image_Editor_Imagick' ];
 }
 
-/** For PNGs with a colour palette: GD stops the whole request when asked to write those as WebP. */
-function hx_perf_editors_palette( $editors ) {
-	return [ 'WP_Image_Editor_Imagick' ];
-}
-
 /** Makes one copy. True when a file was written. */
 function hx_perf_make( $src, $width, $dest ) {
 	if ( ! is_file( $src ) ) {
@@ -810,7 +868,7 @@ function hx_perf_make( $src, $width, $dest ) {
 	}
 	// Marked as "do not try again" before starting, so an image that makes the server give up half way
 	// (memory, time) is left alone from then on. The mark is taken away when the copy is written.
-	file_put_contents( $dest . '.skip', '' );
+	file_put_contents( $dest . '.skip', '1' );
 
 	$size = @getimagesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	if ( ! $size || ! in_array( $size[2], [ IMAGETYPE_JPEG, IMAGETYPE_PNG ], true ) || $size[0] * $size[1] > 30000000 ) {
@@ -825,29 +883,48 @@ function hx_perf_make( $src, $width, $dest ) {
 	if ( $limit > 0 && memory_get_usage() + $size[0] * $size[1] * 7 > $limit ) {
 		return false;
 	}
-	// Byte 25 of a PNG is its colour type; 3 means a palette.
+	$tmp = dirname( $dest ) . '/tmp-' . wp_rand() . '.webp';
+	// Byte 25 of a PNG is its colour type; 3 means a palette. WordPress's GD editor stops the whole request
+	// when asked to write one of those as WebP, so they are converted to full colour by hand first.
 	$palette = IMAGETYPE_PNG === $size[2] && 3 === ord( (string) substr( (string) file_get_contents( $src, false, null, 25, 1 ), 0, 1 ) );
-	$pick    = $palette ? 'hx_perf_editors_palette' : 'hx_perf_editors';
-	add_filter( 'wp_image_editors', $pick, 99 );
-	$editor = wp_get_image_editor( $src, [ 'output_mime_type' => 'image/webp' ] );
-	remove_filter( 'wp_image_editors', $pick, 99 );
-	if ( is_wp_error( $editor ) ) {
-		if ( ! $palette && ! wp_image_editor_supports( [ 'output_mime_type' => 'image/webp' ] ) ) {
-			update_option( 'hx_perf_nowebp', 1, false ); // this server cannot write WebP: stop asking
-			@unlink( $dest . '.skip' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-		}
-		return false;
-	}
-	if ( $width ) {
-		$done = $editor->resize( $width, null, false );
-		if ( is_wp_error( $done ) ) {
+	if ( $palette ) {
+		if ( ! function_exists( 'imagecreatefrompng' ) || ! function_exists( 'imagepalettetotruecolor' ) || ! function_exists( 'imagewebp' ) ) {
 			return false;
 		}
+		$im = @imagecreatefrompng( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( ! $im || ! imagepalettetotruecolor( $im ) ) {
+			return false;
+		}
+		if ( $width ) {
+			$im = imagescale( $im, $width );
+			if ( ! $im ) {
+				return false;
+			}
+		}
+		imagealphablending( $im, false );
+		imagesavealpha( $im, true );
+		$saved = imagewebp( $im, $tmp, $width ? 70 : 78 ) ? [ 'path' => $tmp ] : false;
+	} else {
+		add_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
+		$editor = wp_get_image_editor( $src, [ 'output_mime_type' => 'image/webp' ] );
+		remove_filter( 'wp_image_editors', 'hx_perf_editors', 99 );
+		if ( is_wp_error( $editor ) ) {
+			if ( ! wp_image_editor_supports( [ 'output_mime_type' => 'image/webp' ] ) ) {
+				update_option( 'hx_perf_nowebp', 1, false ); // this server cannot write WebP: stop asking
+				@unlink( $dest . '.skip' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+			return false;
+		}
+		if ( $width ) {
+			$done = $editor->resize( $width, null, false );
+			if ( is_wp_error( $done ) ) {
+				return false;
+			}
+		}
+		$editor->set_quality( $width ? 70 : 78 );
+		$saved = $editor->save( $tmp, 'image/webp' );
 	}
-	$editor->set_quality( $width ? 70 : 78 );
-	$tmp   = dirname( $dest ) . '/tmp-' . wp_rand() . '.webp';
-	$saved = $editor->save( $tmp, 'image/webp' );
-	if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) || ! filesize( $saved['path'] ) ) {
+	if ( ! $saved || is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) || ! filesize( $saved['path'] ) ) {
 		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		return false;
 	}
