@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HX_PERF_VER', '17' );
+define( 'HX_PERF_VER', '18' );
 
 /** Longest side, in pixels, of a background image sent to phones. */
 define( 'HX_PERF_PHONE_W', 960 );
@@ -877,13 +877,6 @@ add_action( 'template_redirect', function () {
 	if ( function_exists( 'ignore_user_abort' ) ) {
 		ignore_user_abort( true );
 	}
-	// Temporary, to see why a run stops.
-	register_shutdown_function( function () {
-		$e = error_get_last();
-		if ( $e && in_array( $e['type'], [ E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR ], true ) ) {
-			echo "\nhx-err " . esc_html( preg_replace( '~/\\S*/~', '', $e['message'] ) . ' @' . basename( $e['file'] ) . ':' . $e['line'] );
-		}
-	} );
 	nocache_headers();
 	hx_perf_work( 20 );
 	$left = get_option( 'hx_perf_todo', [] );
