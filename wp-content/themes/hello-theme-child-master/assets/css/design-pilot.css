@@ -85,7 +85,12 @@ body.hxds-pilot {
 	}
 }
 
-/* Scope the actual styles below main. Header, newsletter and footer stay independent. */
+/* On staging the door tooltip projects 4px outside an edge-to-edge header.
+   Match the production offsets on pilot pages only. */
+body.hxds-pilot .hx-door__tip { right: 0; }
+body.hxds-pilot .hx-door__tip::before { right: 16px; }
+
+/* Scope content styles to main so the navigation, newsletter and footer keep their typography. */
 body.hxds-pilot main {
 	--hx-serif: var(--hxds-serif);
 	--hx-sans: var(--hxds-sans);
