@@ -53,7 +53,7 @@
 .hx-door__tip {
 	position: absolute;
 	top: calc(100% + 12px);
-	right: 0;
+	right: -4px;
 	z-index: 1000;
 	display: block;
 	padding: 9px 14px;
@@ -74,7 +74,7 @@
 	content: "";
 	position: absolute;
 	top: -5px;
-	right: 16px;
+	right: 20px;
 	width: 8px;
 	height: 8px;
 	background: inherit;

@@ -1,0 +1,70 @@
+/* The invitation keeps its own artwork, agenda and after-event state. */
+body.hxds-event .hx-oh__hero {
+	min-height: var(--hxds-campaign);
+	padding-block: var(--hxds-hero-pad);
+}
+body.hxds-event .hx-oh__hero::before {
+	background: linear-gradient(90deg, #0d0602e6, #0d0602cc 43%, #0d06020d 76%);
+}
+body.hxds-event .hx-oh__hero .hx-job__container {
+	display: flex;
+	flex-direction: column;
+	gap: var(--hxds-stack);
+}
+body.hxds-event .hx-oh__hero .hx-job__container > * {
+	max-width: 49%;
+	margin: 0;
+}
+body.hxds-event .hx-oh__hero h1 em {
+	font-size: inherit;
+	letter-spacing: normal;
+	color: #f3d69f;
+}
+body.hxds-event main .hx-oh__lead {
+	font: 400 var(--hxds-lead)/var(--hxds-lead-lh) var(--hxds-sans);
+	text-wrap: pretty;
+}
+body.hxds-event main .hx-oh__details li {
+	font: 400 clamp(1.125rem, 1.45vw, 1.375rem)/1.35 var(--hxds-serif);
+	min-width: 0;
+}
+body.hxds-event main .hx-oh__details span { letter-spacing: .16em; }
+body.hxds-event .hx-oh__expect dt {
+	font: 400 var(--hxds-h4)/var(--hxds-h4-lh) var(--hxds-serif);
+}
+body.hxds-event main :is(.hx-oh__visit,.hx-oh__columns) {
+	gap: var(--hxds-split-gap);
+}
+body.hxds-event .hx-oh__columns > * { min-width: 0; }
+body.hxds-event main .hx-oh__time { font: 700 .875rem/1.57143 var(--hxds-sans); }
+body.hxds-event main .hx-oh__who { font: 600 .875rem/1.57143 var(--hxds-sans); }
+body.hxds-event main .hx-oh__contact { line-height: 1.75; }
+body.hxds-event .hx-oh__closing { padding-block: var(--hxds-section); }
+body.hxds-event .hx-oh__closing .hx-oh__map {
+	min-height: 44px;
+	color: var(--hxds-bronze);
+	text-underline-offset: .2em;
+}
+@media (max-width: 1024px) {
+	body.hxds-event .hx-oh__hero::before { background: #0f0803c2; }
+	body.hxds-event .hx-oh__hero .hx-job__container { text-align: center; align-items: center; }
+	body.hxds-event .hx-oh__hero .hx-job__container > * { max-width: min(37rem, 100%); }
+	body.hxds-event .hx-oh__hero .hx-job__actions { justify-content: center; }
+	body.hxds-event .hx-oh__hero .hx-oh__kicker::before { display: none; }
+	body.hxds-event main .hx-oh__details ul { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+	body.hxds-event main .hx-oh__details li:nth-child(odd) { padding-left: 0; border: 0; }
+}
+@media (max-width: 767px) {
+	body.hxds-event .hx-oh__hero { padding-top: min(57vw, 20rem); background: #150c07; }
+	body.hxds-event .hx-oh__hero .hx-oh__art, body.hxds-event .hx-oh__hero::before { height: min(68vw, 24rem); }
+	body.hxds-event .hx-oh__hero::before { background: linear-gradient(0deg, #150c07, #150c07f2 16%, transparent 55%); }
+	body.hxds-event .hx-oh__hero .hx-job__actions { width: 100%; }
+	body.hxds-event .hx-oh__closing { padding-bottom: 0; }
+	body.hxds-event .hx-oh__closing .hx-job__container { padding-right: var(--hxds-gutter); }
+	body.hxds-event main .hx-oh__details li { font-size: 1rem; }
+}
+/* Keep both halves of the invitation balanced on narrow phones. */
+@media (max-width: 340px) {
+	body.hxds-event main .hx-oh__hero h1,
+	body.hxds-event main .hx-oh__hero h1 em { letter-spacing: -.035em; }
+}

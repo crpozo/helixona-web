@@ -1307,6 +1307,7 @@ require_once get_stylesheet_directory() . '/inc/community-calendar.php';
 require_once get_stylesheet_directory() . '/inc/holiday-popup.php';
 // Grand Opening & Open House, January 22, 2027: page + header icon.
 require_once get_stylesheet_directory() . '/inc/open-house.php';
+require_once get_stylesheet_directory() . '/inc/design-pilot.php';
 require_once get_stylesheet_directory() . '/inc/soli-widget.php';
 // One-time content fixes (blog links, InnerFlow retired, titles…) (Dec 2026).
 require_once get_stylesheet_directory() . '/inc/content-review-2026-12.php';

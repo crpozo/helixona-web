@@ -1,0 +1,65 @@
+/* Health Optimization uses the standard care-path template. */
+body.hxds-health .hx-lp .hx-lp__hero--plain {
+	min-height: var(--hxds-campaign);
+	padding: var(--hxds-hero-pad) var(--hxds-gutter);
+	text-align: left;
+	background: radial-gradient(ellipse at 55% 0%, #30271c, #110e09 48%, #000 95%);
+}
+body.hxds-health .hx-lp__hero--plain::before { display: none; }
+body.hxds-health .hx-job__hero-inner {
+	display: grid;
+	gap: var(--hxds-stack);
+	max-width: var(--hxds-max);
+}
+body.hxds-health main .hx-job__hero-inner > * {
+	max-width: 46rem;
+	margin: 0;
+}
+body.hxds-health main .hx-lp__tiles {
+	gap: var(--hxds-grid-gap);
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body.hxds-health main .hx-lp__tile-link {
+	min-width: 0;
+	padding: clamp(16px, 1.75vw, 24px);
+}
+body.hxds-health main .hx-lp__tile-title {
+	font: 400 var(--hxds-h4)/var(--hxds-h4-lh) var(--hxds-serif);
+}
+body.hxds-health main .hx-lp__tile-q {
+	font: 400 1rem/1.75 var(--hxds-sans);
+	color: var(--hxds-text);
+}
+body.hxds-health main .hx-lp__tile-more {
+	font: 700 .8125rem/1.538462 var(--hxds-sans);
+	color: var(--hxds-bronze);
+}
+body.hxds-health main .hx-job__section-head {
+	display: grid;
+	gap: var(--hxds-stack);
+	margin-bottom: var(--hxds-stack);
+}
+body.hxds-health main .hx-lp__section--tiles .hx-job__section-head { margin-bottom: 2.5rem; }
+body.hxds-health main .hx-job__section-head > * { margin-block: 0; }
+body.hxds-health main .hx-lp__section--text p:not(.hx-lp__kicker) { max-width: 65ch; }
+body.hxds-health main .hx-lp__section--text .hx-job__container { max-width: var(--hx-max); }
+body.hxds-health main .hx-job__section--dark .hx-slot-public { color: #ddd6cb; }
+body.hxds-health main .hx-lp__section:not(.hx-job__section--dark) .hx-btn--ghost {
+	background: transparent;
+	color: var(--hxds-ink);
+	border-color: currentColor;
+}
+body.hxds-health main .hx-lp__section:not(.hx-job__section--dark) .hx-btn--ghost:hover {
+	background: var(--hxds-hover);
+	border-color: var(--hxds-hover);
+	color: var(--hxds-black);
+}
+@media (max-width: 1024px) {
+	body.hxds-health .hx-lp .hx-lp__hero--plain { text-align: center; }
+	body.hxds-health main .hx-job__hero-inner > * { margin-inline: auto; }
+	body.hxds-health main .hx-lp__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+	body.hxds-health main .hx-lp__tiles { grid-template-columns: minmax(0, 1fr); }
+	body.hxds-health main .hx-lp__tile-link { padding: 20px; }
+}

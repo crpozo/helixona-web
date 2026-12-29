@@ -1,0 +1,177 @@
+/* Helixona design system · pilot tokens. The two families are served by hx-fonts.css. */
+body.hxds-pilot {
+	--hxds-serif: "Playfair Display", Georgia, serif;
+	--hxds-sans: "Manrope", system-ui, sans-serif;
+	--hxds-black: #000;
+	--hxds-ink: #1a1a1a;
+	--hxds-text: #333;
+	--hxds-white: #fff;
+	--hxds-cream: #f8f4ec;
+	--hxds-gold: #d6b981;
+	--hxds-hover: #c59c4d;
+	--hxds-bronze: #795526;
+	--hxds-line: #e4d9c7;
+	--hxds-max: 80rem;
+	--hxds-gutter: 1.25rem;
+	--hxds-section: 3.75rem;
+	--hxds-split-gap: 2rem;
+	--hxds-grid-gap: 1.25rem;
+	--hxds-stack: 1.25rem;
+	--hxds-action-gap: .75rem;
+	--hxds-hero-pad: 2.5rem;
+	--hxds-campaign: clamp(26.25rem, 60vh, 37.5rem);
+	--hxds-interior: clamp(20rem, 50vh, 27.5rem);
+	--hxds-h1: 2.5rem;
+	--hxds-h1-lh: 1.2;
+	--hxds-h2: 2.1875rem;
+	--hxds-h2-lh: 1.257143;
+	--hxds-h3: 1.625rem;
+	--hxds-h3-lh: 1.307692;
+	--hxds-h4: 1.375rem;
+	--hxds-h4-lh: 1.363636;
+	--hxds-lead: 1.125rem;
+	--hxds-lead-lh: 1.555556;
+	--hxds-button: 3rem;
+	--hxds-btn-pad: 1.25rem;
+}
+@supports (min-height: 1svh) {
+	body.hxds-pilot {
+		--hxds-campaign: clamp(26.25rem, 60svh, 37.5rem);
+		--hxds-interior: clamp(20rem, 50svh, 27.5rem);
+	}
+}
+@media (min-width: 768px) {
+	body.hxds-pilot {
+		--hxds-gutter: 2.5rem;
+		--hxds-section: 5rem;
+		--hxds-split-gap: 2.5rem;
+		--hxds-grid-gap: 1.5rem;
+		--hxds-action-gap: 1rem;
+		--hxds-hero-pad: 3rem;
+		--hxds-campaign: clamp(30rem, 60vh, 40.5rem);
+		--hxds-interior: clamp(22.5rem, 46vh, 30rem);
+		--hxds-h1: 2.8125rem;
+		--hxds-h1-lh: 1.244444;
+		--hxds-h2: 2.375rem;
+		--hxds-h2-lh: 1.263158;
+		--hxds-h3: 1.75rem;
+		--hxds-h3-lh: 1.285714;
+		--hxds-btn-pad: 1.5rem;
+	}
+	@supports (min-height: 1svh) {
+		body.hxds-pilot {
+			--hxds-campaign: clamp(30rem, 60svh, 40.5rem);
+			--hxds-interior: clamp(22.5rem, 46svh, 30rem);
+		}
+	}
+}
+@media (min-width: 1025px) {
+	body.hxds-pilot {
+		--hxds-gutter: 3.125rem;
+		--hxds-section: 6.25rem;
+		--hxds-split-gap: 6.25rem;
+		--hxds-hero-pad: 4rem;
+		--hxds-h1: 3.4375rem;
+		--hxds-h1-lh: 1.272727;
+		--hxds-h2: 3rem;
+		--hxds-h2-lh: 1.25;
+		--hxds-h3: 2rem;
+		--hxds-h3-lh: 1.25;
+		--hxds-h4: 1.5rem;
+		--hxds-h4-lh: 1.333333;
+		--hxds-lead: 1.25rem;
+		--hxds-lead-lh: 1.6;
+		--hxds-button: 3.25rem;
+	}
+}
+
+/* Scope the actual styles below main. Header, newsletter and footer stay independent. */
+body.hxds-pilot main {
+	--hx-serif: var(--hxds-serif);
+	--hx-sans: var(--hxds-sans);
+	--hx-btn: var(--hxds-sans);
+	--hx-max: calc(var(--hxds-max) + 2 * var(--hxds-gutter));
+	--hx-gutter: var(--hxds-gutter);
+	--hx-gold: var(--hxds-gold);
+	--hx-gold-deep: var(--hxds-bronze);
+	--hx-bronze: var(--hxds-bronze);
+	--hx-ink: var(--hxds-ink);
+	--hx-body: var(--hxds-text);
+	--hx-cream: var(--hxds-cream);
+	color: var(--hxds-text);
+	font: 400 1rem/1.75 var(--hxds-sans);
+}
+body.hxds-pilot main:is(.hx-job,.site-main) :is(h1,h2,h3,h4) {
+	font-family: var(--hxds-serif);
+	font-weight: 400;
+	letter-spacing: normal;
+	text-transform: none;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+body.hxds-pilot main:is(.hx-job,.site-main) h1 { font-size: var(--hxds-h1); line-height: var(--hxds-h1-lh); }
+body.hxds-pilot main:is(.hx-job,.site-main) h2 { font-size: var(--hxds-h2); line-height: var(--hxds-h2-lh); }
+body.hxds-pilot main:is(.hx-job,.site-main) h3 { font-size: var(--hxds-h3); line-height: var(--hxds-h3-lh); }
+body.hxds-pilot main:is(.hx-job,.site-main) h4 { font-size: var(--hxds-h4); line-height: var(--hxds-h4-lh); }
+body.hxds-pilot main :where(p,li,dd) {
+	font: 400 1rem/1.75 var(--hxds-sans);
+	overflow-wrap: anywhere;
+}
+body.hxds-pilot main .hx-job__section { padding-block: var(--hxds-section); }
+body.hxds-pilot main :is(.hx-oh__kicker,.hx-lp__kicker,.hx-job__eyebrow) {
+	font: 700 .75rem/1.5 var(--hxds-sans);
+	letter-spacing: .16em;
+	text-transform: uppercase;
+}
+body.hxds-pilot main .hx-job__actions {
+	gap: var(--hxds-action-gap);
+	margin-top: var(--hxds-stack);
+}
+body.hxds-pilot main :is(a.hx-btn,a.elementor-button,a.hlx-btn) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	gap: .75rem;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	min-height: var(--hxds-button);
+	padding: .625rem var(--hxds-btn-pad);
+	color: var(--hxds-black);
+	background: var(--hxds-gold);
+	border: 1px solid var(--hxds-gold);
+	border-radius: 0;
+	box-shadow: none;
+	font: 700 .8125rem/1.538462 var(--hxds-sans);
+	text-align: center;
+	text-transform: uppercase;
+	text-decoration: none;
+	letter-spacing: .14em;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	transform: none;
+}
+body.hxds-pilot main a.hx-btn.hx-btn--ghost {
+	color: var(--hxds-white);
+	background: transparent;
+	border-color: currentColor;
+}
+body.hxds-pilot main :is(a.hx-btn,a.elementor-button,a.hlx-btn):hover {
+	background: var(--hxds-hover);
+	border-color: var(--hxds-hover);
+	color: var(--hxds-black);
+}
+body.hxds-pilot main :is(a,summary):focus-visible {
+	outline: 3px solid var(--hxds-ink);
+	outline-offset: 3px;
+	box-shadow: 0 0 0 3px var(--hxds-white);
+}
+body.hxds-pilot main :is(#hx-hero,.hx-oh__schedule,.hx-job__section--dark) a:focus-visible {
+	outline-color: var(--hxds-white);
+	box-shadow: 0 0 0 3px var(--hxds-black);
+}
+@media (max-width: 767px) {
+	body.hxds-pilot main .hx-job__actions { flex-direction: column; }
+	body.hxds-pilot main :is(a.hx-btn,a.elementor-button,a.hlx-btn) { width: 100%; }
+}
