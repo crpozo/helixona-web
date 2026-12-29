@@ -148,12 +148,12 @@
 
 	/* Until open-house.js puts the button + tree in (a few frames after the header first shows), their
 	   room is already kept at the end of the "Become a Patient / Book Now" row, so the menu is drawn in its
-	   final place from the first frame and never slides. 164px = the button and the icon with their gap. */
+	   final place from the first frame and never slides. 187px = the button and the icon with their gap. */
 	body.hx-hs-wide [data-elementor-type="header"] .elementor-element-d524b2d:not(:has(> .hx-hs))::after {
 		content: "";
 		display: block;
 		flex: none;
-		width: 164px;
+		width: 187px;
 		height: 1px;
 	}
 
