@@ -699,8 +699,8 @@ function hx_perf_scripts( $html, &$delay ) {
 			if ( false !== strpos( $src, 'cdn.tailwindcss.com' ) || isset( $a['defer'] ) || isset( $a['async'] ) ) {
 				return $s[0];
 			}
-			// The header's holiday tree is drawn while the header is read: keep it in place, inside the page.
-			if ( 'hx-holiday-tree-js' === $id ) {
+			// The header's Open House icon is drawn while the header is read: keep it in place, inside the page.
+			if ( 'hx-open-house-js' === $id ) {
 				$file = hx_perf_url_to_path( $src );
 				$code = $file ? file_get_contents( $file ) : false;
 				return ( false !== $code && false === stripos( $code, '</script' ) ) ? '<script id="' . esc_attr( $id ) . '">' . $code . '</script>' : $s[0];
@@ -714,7 +714,7 @@ function hx_perf_scripts( $html, &$delay ) {
 			return $s[0];
 		}
 		// These only set values or have to run where they are written.
-		if ( 0 === strpos( $id, 'google_gtagjs' ) || preg_match( '/tailwind\.config|hxTreeBoot|window\.HX_XMAS\s*=|document\.write/', $code ) ) {
+		if ( 0 === strpos( $id, 'google_gtagjs' ) || preg_match( '/tailwind\.config|hxOpenHouseBoot|window\.HX_(?:XMAS|OPEN_HOUSE)\s*=|document\.write/', $code ) ) {
 			return $s[0];
 		}
 		++$count;

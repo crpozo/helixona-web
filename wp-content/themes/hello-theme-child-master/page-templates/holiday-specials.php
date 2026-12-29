@@ -5,7 +5,6 @@
  *
  * "The 12 Days of Christmas" (December 2026): the specials unlocked so far, newest first.
  * Day N (California time) shows specials 1 to N; from Dec 13 through Christmas all twelve.
- * The header's Christmas tree links here (inc/holiday-popup.php, assets/js/holiday-tree.js).
  * Locked specials are never printed in the page.
  *
  * @package HelloElementorChild
