@@ -1,60 +1,3 @@
-/* About Us. The first Elementor container is the banner. The second holds
-   a self-styled HTML widget with its own .hlx-* components. */
-body.hxds-about main [data-elementor-type="wp-page"] > [data-id="6c5a82d9"] {
-	--min-height: var(--hxds-interior);
-	--overlay-opacity: .61;
-	min-height: var(--hxds-interior);
-	padding: 0;
-	justify-content: center;
-	color: var(--hxds-white);
-}
-
-body.hxds-about main [data-id="6c5a82d9"] > .e-con-inner {
-	width: min(var(--hxds-max), 100% - 2 * var(--hxds-gutter));
-	max-width: none;
-	padding: var(--hxds-hero-pad) 0;
-	justify-content: center;
-}
-
-body.hxds-about main [data-id="6c5a82d9"] .e-child {
-	width: 100%;
-	max-width: 46rem;
-	align-items: flex-start;
-	gap: var(--hxds-stack);
-}
-
-body.hxds-about main [data-id="6c5a82d9"] .elementor-widget {
-	margin: 0;
-	text-align: start;
-}
-
-body.hxds-about main [data-id="6c5a82d9"] .elementor-widget-heading h1.elementor-heading-title {
-	font: 400 var(--hxds-h1)/var(--hxds-h1-lh) var(--hxds-serif);
-	color: var(--hxds-white);
-	text-align: inherit;
-	text-wrap: balance;
-}
-
-body.hxds-about main [data-id="6c5a82d9"] .elementor-button::after {
-	content: none;
-}
-
-body.hxds-about main [data-id="6c5a82d9"] a.elementor-button:focus-visible {
-	outline-color: var(--hxds-white);
-	box-shadow: 0 0 0 3px var(--hxds-black);
-}
-
-body.hxds-about main .hlx-about .hlx-btn:not(:focus-visible) {
-	outline: none;
-}
-
-body.hxds-about main [data-id="6c5a82d9"] .elementor-button span {
-	font: inherit;
-	color: inherit;
-	letter-spacing: inherit;
-	text-transform: inherit;
-}
-
 /* Retain the embedded widget's borders, pictograms and decorative frames. */
 body.hxds-about main .hlx-about {
 	--gold: var(--hxds-gold);
@@ -101,7 +44,7 @@ body.hxds-about main .hlx-about :is(.hlx-intro, .hlx-why p:not([class])) {
 	line-height: 1.75;
 }
 
-/* The widget also uses an h1 for its introductory section. */
+/* The introductory heading sits below the page title. */
 body.hxds-about main .hlx-about .hlx-hero :is(h1, h2) {
 	font-size: var(--hxds-h2);
 	line-height: var(--hxds-h2-lh);
@@ -110,11 +53,11 @@ body.hxds-about main .hlx-about .hlx-hero :is(h1, h2) {
 body.hxds-about main .hlx-about .hlx-hero .hlx-line2 {
 	display: block;
 	color: var(--hxds-bronze);
-	font-style: italic;
+	font-style: normal;
 }
 
 body.hxds-about main .hlx-about :is(.hlx-quote, .hlx-subtitle, .hlx-team-closing, .hlx-signature) {
-	font: italic 400 var(--hxds-lead)/var(--hxds-lead-lh) var(--hxds-serif);
+	font: 400 var(--hxds-lead)/var(--hxds-lead-lh) var(--hxds-serif);
 	color: var(--hxds-ink);
 }
 
@@ -195,14 +138,6 @@ body.hxds-about main .hlx-about .hlx-checklist {
 }
 
 @media (max-width: 1024px) {
-	body.hxds-about main [data-id="6c5a82d9"] .e-child {
-		align-items: center;
-		margin-inline: auto;
-	}
-
-	body.hxds-about main [data-id="6c5a82d9"] .elementor-widget {
-		text-align: center;
-	}
 
 	body.hxds-about main .hlx-about :is(.hlx-split, .hlx-team-grid) {
 		grid-template-columns: minmax(0, 1fr);
@@ -212,10 +147,6 @@ body.hxds-about main .hlx-about .hlx-checklist {
 }
 
 @media (max-width: 767px) {
-	body.hxds-about main [data-id="6c5a82d9"] :is(.elementor-widget-button, .elementor-button),
-	body.hxds-about main .hlx-about .hlx-btn {
-		width: 100%;
-	}
 
 	body.hxds-about main .hlx-about .hlx-icons {
 		grid-template-columns: minmax(0, 1fr);

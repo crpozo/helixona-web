@@ -1,0 +1,75 @@
+/* The Blog index links each photo, headline and excerpt as a single card.
+   Use Elementor's display variable so its visibility settings still apply. */
+body.blog .elementor-location-archive a.e-con:has(> .elementor-widget-image) {
+	--display: grid;
+	grid-template-columns: 35% minmax(0, 1fr);
+	gap: .625rem clamp(1.25rem, 2.25vw, 2rem);
+	align-items: start;
+	padding-block: .75rem 2rem;
+	border-bottom: 1px solid var(--hxds-line, #e4d9c7);
+	text-decoration: none;
+}
+body.blog .elementor-location-archive a.e-con > .elementor-widget {
+	margin: 0;
+	padding: 0;
+}
+body.blog .elementor-location-archive a.e-con > .elementor-widget-divider {
+	display: none;
+}
+body.blog .elementor-location-archive a.e-con > .elementor-widget-image {
+	position: relative;
+	grid-column: 1;
+	grid-row: 1 / 4;
+	align-self: center;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--hxds-cream, #f8f4ec);
+}
+/* Elementor sets the first images to 1% width and the rest to at most 70%. */
+body.blog .elementor-location-archive a.e-con > .elementor-widget-image img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+body.blog .elementor-location-archive a.e-con img:is(.wp-image-2657, .wp-image-2948) {
+	object-position: 50% 32%;
+}
+body.blog .elementor-location-archive a.e-con .elementor-heading-title {
+	color: var(--hxds-ink, #1a1a1a);
+	font: 400 var(--hxds-h3, 2rem) / var(--hxds-h3-lh, 1.25) var(--hxds-serif, "Playfair Display", Georgia, serif);
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+body.blog .elementor-location-archive a.e-con .elementor-widget-text-editor p {
+	margin: 0;
+	color: var(--hxds-text, #333);
+	font: 400 1rem/1.625 var(--hxds-sans, "Manrope", sans-serif);
+}
+body.blog .elementor-location-archive a.e-con .elementor-widget-text-editor + .elementor-widget-text-editor p {
+	color: var(--hxds-bronze, #795526);
+	font-size: .8125rem;
+	font-weight: 600;
+}
+body.blog .elementor-location-archive a.e-con:is(:hover, :focus-visible) .elementor-heading-title {
+	color: var(--hxds-bronze, #795526);
+}
+body.blog .elementor-location-archive a.e-con:focus-visible {
+	outline: 2px solid var(--hxds-bronze, #795526);
+	outline-offset: 5px;
+}
+@media (max-width: 767px) {
+	body.blog .elementor-location-archive a.e-con:has(> .elementor-widget-image) {
+		--display: flex;
+		flex-direction: column;
+	}
+	body.blog .elementor-location-archive a.e-con > .elementor-widget-image {
+		order: -1;
+		aspect-ratio: 16 / 10;
+		margin-bottom: .5rem;
+	}
+}

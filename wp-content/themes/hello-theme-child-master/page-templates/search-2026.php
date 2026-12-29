@@ -34,9 +34,11 @@ if ( $hx_q ) {
 }
 
 $hx_suggest = [
-	[ 'title' => 'Find Your Path', 'url' => '/find-your-path/', 'text' => 'Three ways to begin care at Helixona.' ],
+	[ 'title' => 'Find Your Path', 'url' => '/find-your-path/', 'text' => 'Explore ways to begin care at Helixona.' ],
 	[ 'title' => 'Treatments & Technologies', 'url' => '/services-and-tech/', 'text' => 'Every therapy and diagnostic we offer.' ],
-	[ 'title' => 'Conditions We Help', 'url' => '/conditions/', 'text' => 'Find your diagnosis or symptoms.' ],
+	hx_hidden_page_url( '/conditions/' )
+		? [ 'title' => 'Becoming a Patient', 'url' => '/what-to-expect/', 'text' => 'Learn what to expect at your first visit.' ]
+		: [ 'title' => 'Conditions We Help', 'url' => '/conditions/', 'text' => 'Find your diagnosis or symptoms.' ],
 	[ 'title' => 'Book a Therapy', 'url' => '/booking/', 'text' => 'Book eligible therapies online.' ],
 ];
 
@@ -44,14 +46,13 @@ get_header();
 ?>
 <main id="content" class="hx-job hx-lp hx-search">
 
-	<section class="hx-job__hero hx-lp__hero--plain hx-search__hero" id="hx-hero">
-		<div class="hx-job__hero-inner">
-			<p class="hx-job__eyebrow">Search</p>
-			<h1 class="hx-job__title"><?php echo $hx_q ? esc_html( sprintf( '“%s”', $hx_q ) ) : 'How can we help?'; ?></h1>
+	<section class="hx-banner hx-search__hero" id="hx-hero">
+		<div class="hx-banner__inner">
+			<h1 id="hx-page-title"><?php echo $hx_q ? esc_html( sprintf( '“%s”', $hx_q ) ) : 'How can we help?'; ?></h1>
 			<form class="hx-search__form" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
 				<label class="screen-reader-text" for="hx-search-input">Search Helixona</label>
 				<input id="hx-search-input" type="search" name="s" value="<?php echo esc_attr( $hx_q ); ?>" placeholder="Try “salt room”, “IV”, “brain fog”…">
-				<button type="submit" class="hx-btn hx-btn--gold">Search</button>
+				<button type="submit" class="hx-banner__action">Search</button>
 			</form>
 		</div>
 	</section>

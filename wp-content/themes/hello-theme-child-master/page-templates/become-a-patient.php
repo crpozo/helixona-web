@@ -175,6 +175,7 @@ get_header();
 ?>
 <main id="content" class="hxp" data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-token="<?php echo esc_attr( hx_job_token( HX_PATIENT_SLUG ) ); ?>" data-phi-endpoint="<?php echo esc_url( $hx_phi ); ?>" data-mode="<?php echo ( ( defined( 'HX_PATIENT_MOCKUP' ) && HX_PATIENT_MOCKUP ) || ( function_exists( 'hx_patient_is_preview' ) && hx_patient_is_preview() ) ) ? 'mockup' : 'live'; ?>">
 
+	<?php echo hx_design_banner( 'Become a Patient', 'Get Started', '#become-a-patient-form' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<section id="become-a-patient-form" aria-label="Become a Patient form" class="hxp-section">
 		<div class="hxp-shell" data-hxp-shell>
 

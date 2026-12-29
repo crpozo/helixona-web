@@ -20,17 +20,14 @@ $hx_intro = trim( (string) get_post_field( 'post_content', get_queried_object_id
 ?>
 <main id="content" class="hx-job hx-lp hx-cc">
 
-	<section class="hx-job__hero hx-lp__hero--plain hx-cc__hero" id="hx-hero">
-		<div class="hx-job__hero-inner">
-			<p class="hx-job__eyebrow">Community</p>
-			<h1 class="hx-job__title"><?php echo esc_html( get_the_title() ?: 'Community Calendar' ); ?></h1>
-			<?php if ( $hx_intro ) : ?>
-				<div class="hx-job__lead"><?php echo wp_kses_post( wpautop( $hx_intro ) ); ?></div>
-			<?php else : ?>
-				<p class="hx-job__lead">Educational events, book club, open house, physician lectures and BioCharger community sessions at Helixona.</p>
-			<?php endif; ?>
-		</div>
-	</section>
+	<?php echo hx_design_banner( get_the_title() ?: 'Community Calendar', 'View Calendar', '#hx-cc' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<div class="hx-page-intro">
+		<?php if ( $hx_intro ) : ?>
+			<?php echo wp_kses_post( wpautop( $hx_intro ) ); ?>
+		<?php else : ?>
+			<p>Educational events, book club, open house, physician lectures and BioCharger community sessions at Helixona.</p>
+		<?php endif; ?>
+	</div>
 
 	<section class="hx-job__section hx-cc__section">
 		<div class="hx-job__container hx-cc__container">
