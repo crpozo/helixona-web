@@ -47,20 +47,23 @@ $hx_faq = [
 get_header();
 ?>
 <main id="content" class="hx-job hx-oh">
-	<?php
-	$hx_title = 'A Celebration of Health & Healing';
-	if ( $hx_over ) :
-		echo hx_design_banner( $hx_title, 'See Upcoming Events', home_url( '/community-calendar/' ), false, HX_OH_PHOTO ); // phpcs:ignore WordPress.Security.EscapeOutput
-		?>
-		<p class="hx-page-intro">Our open house has ended. Thank you to everyone who came to celebrate with us.</p>
-	<?php else : ?>
-		<?php echo hx_design_banner( $hx_title, 'Reserve Your Free Spot', HX_OH_TICKETS, true, HX_OH_PHOTO ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-		<div class="hx-page-intro">
-			<p class="hx-lp__kicker">Grand Opening &amp; Open House</p>
-			<p>Join us in Irvine on Friday, January&nbsp;22, from 2&nbsp;to&nbsp;6&nbsp;PM for talks, live demonstrations and tours of our Advanced Medical Treatment Facility.</p>
-			<a href="#agenda">See the Agenda</a>
+	<section class="hx-oh__hero" id="hx-hero" aria-labelledby="hx-page-title">
+		<img class="hx-oh__art" src="<?php echo esc_url( HX_OH_PHOTO ); ?>" width="1600" height="1200" alt="" fetchpriority="high">
+		<div class="hx-job__container">
+			<p class="hx-oh__kicker">Grand Opening &amp; Open House</p>
+			<h1 id="hx-page-title">A Celebration of <span>Health &amp; Healing</span></h1>
+			<?php if ( $hx_over ) : ?>
+				<p class="hx-oh__lead">Our open house has ended. Thank you to everyone who came to celebrate with us.</p>
+				<div class="hx-job__actions"><a class="hx-btn hx-btn--gold" href="<?php echo esc_url( home_url( '/community-calendar/' ) ); ?>">See Upcoming Events</a></div>
+			<?php else : ?>
+				<p class="hx-oh__lead">Join us in Irvine on Friday, January&nbsp;22, from 2&nbsp;to&nbsp;6&nbsp;PM for talks, live demonstrations and tours of our Advanced Medical Treatment Facility.</p>
+				<div class="hx-job__actions">
+					<?php echo $hx_rsvp; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<a class="hx-btn hx-btn--ghost" href="#agenda">See the Agenda <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7-7 7 7 7-7"/></svg></a>
+				</div>
+			<?php endif; ?>
 		</div>
-	<?php endif; ?>
+	</section>
 
 	<?php if ( ! $hx_over ) : ?>
 
