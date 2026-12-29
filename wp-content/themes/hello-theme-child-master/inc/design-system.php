@@ -12,9 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** One accessible title and one primary action, as on Our Services. */
 function hx_design_banner( $title, $label, $url, $new_tab = false, $image = '' ) {
-	$length = strlen( wp_strip_all_tags( $title ) );
+	$plain  = wp_strip_all_tags( $title );
+	$length = strlen( $plain );
 	$size   = $length > 72 ? ' hx-banner--long' : ( $length > 36 ? ' hx-banner--medium' : '' );
-	$photo  = $image ? ' style="--hx-banner-photo:url(&quot;' . esc_url( $image ) . '&quot;)"' : '';
+	// Keep long medical terms together at phone widths.
+	if ( ! $size && preg_match( '/[a-z]{12,}/i', $plain ) ) {
+		$size = ' hx-banner--wide-word';
+	}
+	$photo = $image ? ' style="--hx-banner-photo:url(&quot;' . esc_url( $image ) . '&quot;)"' : '';
 	return '<section id="hx-hero" class="hx-banner' . $size . '" aria-labelledby="hx-page-title"' . $photo . '>'
 		. '<div class="hx-banner__inner"><h1 id="hx-page-title">' . esc_html( $title ) . '</h1>'
 		. '<a class="hx-banner__action" href="' . esc_url( $url ) . '"'
@@ -127,7 +132,7 @@ function hx_design_content( $content ) {
 				function ( $match ) {
 					// Retain the background defined in the original roadmap widget.
 					$banner = hx_design_banner( wp_strip_all_tags( $match[1] ), 'Explore the Roadmap', '#hx-core-framework' );
-					$tags = new WP_HTML_Tag_Processor( $banner );
+					$tags   = new WP_HTML_Tag_Processor( $banner );
 					$tags->next_tag( 'section' );
 					$tags->add_class( 'hx-hero' );
 					return $tags->get_updated_html()
