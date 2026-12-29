@@ -30,13 +30,6 @@
 	text-transform: uppercase;
 	color: var(--hx-bronze);
 }
-.hx-oh__kicker::before {
-	content: "";
-	width: 48px;
-	height: 10px;
-	clip-path: polygon(0 45%, 80% 45%, 90% 0, 100% 50%, 90% 100%, 80% 55%, 0 55%);
-	background-color: currentColor;
-}
 .hx-oh svg {
 	flex: none;
 	width: 18px;
