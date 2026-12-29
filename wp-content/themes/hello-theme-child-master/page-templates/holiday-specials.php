@@ -22,13 +22,11 @@ $hx_book  = home_url( '/booking/' );
 ?>
 <main id="content" class="hx-job hx-lp hx-xs">
 
-	<section class="hx-job__hero hx-lp__hero--plain hx-xs__hero" id="hx-hero">
-		<div class="hx-job__hero-inner">
-			<p class="hx-job__eyebrow">The 12 Days of Christmas</p>
-			<h1 class="hx-job__title">Holiday Specials</h1>
-			<p class="hx-job__lead">A new holiday special begins each day and remains available through Christmas.</p>
-		</div>
-	</section>
+	<?php echo hx_design_banner( 'Holiday Specials', 'Book a Therapy', $hx_book ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<div class="hx-page-intro">
+		<p class="hx-lp__kicker">The 12 Days of Christmas</p>
+		<p>A new holiday special begins each day and remains available through Christmas.</p>
+	</div>
 
 	<section class="hx-job__section hx-xs__section">
 		<div class="hx-job__container hx-xs__container">

@@ -1,0 +1,70 @@
+body.hxds-article main .hx-reading {
+	display: flex;
+	flex-direction: column;
+	gap: var(--hxds-stack);
+	width: min(65ch, 100% - 2 * var(--hxds-gutter));
+	margin: 0 auto;
+	padding-block: var(--hxds-section);
+	font: 400 1rem / 1.75 var(--hxds-sans);
+	color: var(--hxds-text);
+	overflow-wrap: anywhere;
+}
+
+body.hxds-article main .hx-reading > * {
+	margin: 0;
+}
+
+body.hxds-article main .hx-reading p {
+	padding: 0;
+	line-height: inherit;
+}
+
+/* WordPress wraps the opening heading in a paragraph and adds double breaks
+   to list endings. Use the same spacing between all content blocks. */
+body.hxds-article main .hx-reading p:empty,
+body.hxds-article main .hx-reading li br + br {
+	display: none;
+}
+
+body.hxds-article main .hx-reading h2 {
+	margin-top: var(--hxds-stack);
+}
+
+body.hxds-article main .hx-reading :is(h2, h3, h4) b {
+	font-weight: inherit;
+}
+
+body.hxds-article main .hx-reading :is(ul, ol) {
+	margin: 0;
+	padding-inline-start: 1.5em;
+}
+
+body.hxds-article main .hx-reading li + li {
+	margin-top: var(--hxds-action-gap);
+}
+
+body.hxds-article main .hx-reading li::marker {
+	color: var(--hxds-bronze);
+	font-weight: 700;
+}
+
+body.hxds-article main .hx-reading a {
+	color: var(--hxds-bronze);
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: .2em;
+}
+
+body.hxds-article main .hx-reading a:hover {
+	text-decoration-thickness: 2px;
+}
+
+body.hxds-article main .hx-reading a:focus-visible {
+	outline: 3px solid var(--hxds-ink);
+	outline-offset: 3px;
+}
+
+body.hxds-article main .hx-reading img {
+	max-width: 100%;
+	height: auto;
+}

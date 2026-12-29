@@ -1,0 +1,93 @@
+/* This Elementor row has two 50% columns with zero padding and zero gap.
+   Keep the original image and the separate page banner untouched. */
+body.hxds main [data-id="b11b42a"] {
+	padding: var(--hxds-section) 0 var(--hxds-hero-pad);
+}
+body.hxds main [data-id="b11b42a"] > .e-con-inner {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: center;
+	gap: var(--hxds-split-gap);
+	width: min(var(--hxds-max), 100% - 2 * var(--hxds-gutter));
+	max-width: none;
+	padding: 0;
+}
+body.hxds main [data-id="b11b42a"] .e-child {
+	width: 100%;
+	min-width: 0;
+	padding: 0;
+}
+body.hxds main [data-id="b11b42a"] img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+body.hxds main [data-id="b11b42a"] p {
+	margin: 0;
+	color: var(--hxds-text);
+	font: 400 1rem/1.75 var(--hxds-sans);
+}
+body.hxds main h2.hx-dx-title {
+	margin: 0;
+	color: var(--hxds-ink);
+	text-wrap: balance;
+}
+body.hxds main.type-page .hx-dx-title + p,
+body.hxds main.type-page .hx-dx-title + p + p {
+	margin-top: var(--hxds-stack);
+}
+body.hxds main .hx-dx-links {
+	width: 100%;
+	max-width: var(--hxds-max);
+	margin: var(--hxds-stack) auto 0;
+}
+body.hxds main.type-page .hx-dx-links {
+	width: calc(100% - 2 * var(--hxds-gutter));
+	margin-top: 0;
+	padding-bottom: var(--hxds-section);
+}
+body.hxds main .hx-dx-links h2 {
+	margin: 0 0 var(--hxds-stack);
+	color: var(--hxds-ink);
+	font-size: var(--hxds-h3);
+	line-height: var(--hxds-h3-lh);
+}
+body.hxds main .hx-dx-links > div {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	column-gap: var(--hxds-grid-gap);
+}
+body.hxds main .hx-dx-links a {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+	border-top: 1px solid var(--hxds-gold);
+	padding: 1rem 0;
+	font: 700 1rem/1.5 var(--hxds-sans);
+	color: var(--hxds-ink);
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+body.hxds main .hx-dx-links a span {
+	color: var(--hxds-bronze);
+	font-size: 1.25rem;
+}
+body.hxds main .hx-dx-links a:is(:hover, :focus-visible) {
+	color: var(--hxds-bronze);
+	text-decoration: underline;
+	text-underline-offset: .2em;
+}
+@media (min-width: 768px) {
+	body.hxds main .hx-dx-links > div {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (min-width: 1025px) {
+	body.hxds main [data-id="b11b42a"] > .e-con-inner {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	body.hxds main.type-page .hx-dx-links > div {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}

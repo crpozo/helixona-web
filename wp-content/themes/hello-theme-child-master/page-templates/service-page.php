@@ -38,23 +38,17 @@ $hx_tick = '<span class="hx-tick" aria-hidden="true"></span>';
 <main id="content" class="hx-job hx-svc">
 
 	<!-- Hero -->
-	<section class="hx-job__hero" id="hx-hero" style="background-image:url('<?php echo esc_url( $svc['hero_image'] ); ?>');">
-		<div class="hx-job__hero-inner">
-			<?php if ( ! empty( $svc['eyebrow'] ) ) : ?>
-				<p class="hx-job__eyebrow"><?php echo esc_html( $svc['eyebrow'] ); ?></p>
-			<?php endif; ?>
-			<h1 class="hx-job__title"><?php echo esc_html( $svc['title'] ); ?></h1>
-			<p class="hx-job__lead"><?php echo esc_html( $svc['subtitle'] ); ?></p>
-			<div class="hx-job__actions">
-				<?php if ( ! empty( $svc['cta_primary'] ) ) : ?>
-					<a class="hx-btn hx-btn--gold" href="<?php echo esc_url( $svc['cta_primary']['url'] ); ?>"><?php echo esc_html( $svc['cta_primary']['label'] ); ?></a>
-				<?php endif; ?>
-				<?php if ( ! empty( $svc['cta_secondary'] ) ) : ?>
-					<a class="hx-btn hx-btn--ghost" href="<?php echo esc_url( $svc['cta_secondary']['url'] ); ?>"><?php echo esc_html( $svc['cta_secondary']['label'] ); ?></a>
-				<?php endif; ?>
-			</div>
-		</div>
-	</section>
+	<?php
+	$hx_cta = $svc['cta_primary'] ?? [ 'label' => 'Book a Therapy', 'url' => home_url( '/booking/' ) ];
+	echo hx_design_banner( $svc['title'], $hx_cta['label'], $hx_cta['url'], false, $svc['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	?>
+	<div class="hx-page-intro">
+		<?php if ( ! empty( $svc['eyebrow'] ) ) : ?><p class="hx-lp__kicker"><?php echo esc_html( $svc['eyebrow'] ); ?></p><?php endif; ?>
+		<p><?php echo esc_html( $svc['subtitle'] ); ?></p>
+		<?php if ( ! empty( $svc['cta_secondary'] ) ) : ?>
+			<a href="<?php echo esc_url( $svc['cta_secondary']['url'] ); ?>"><?php echo esc_html( $svc['cta_secondary']['label'] ); ?></a>
+		<?php endif; ?>
+	</div>
 
 	<!-- Facts strip -->
 	<?php if ( ! empty( $svc['facts'] ) ) : ?>

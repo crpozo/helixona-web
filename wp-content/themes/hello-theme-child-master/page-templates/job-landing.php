@@ -43,20 +43,15 @@ $hx_max_mb = ! empty( $job['resume_max_mb'] ) ? (int) $job['resume_max_mb'] : 10
 <main id="content" class="hx-job">
 
 	<!-- Hero -->
-	<section class="hx-job__hero" id="hx-hero" style="background-image:url('<?php echo esc_url( $job['hero_image'] ); ?>');">
-		<div class="hx-job__hero-inner">
-			<p class="hx-job__eyebrow">Careers &middot; <?php echo esc_html( $job['department'] ); ?> &middot; <?php echo esc_html( $job['location'] ); ?></p>
-			<h1 class="hx-job__title"><?php echo esc_html( $job['title'] ); ?></h1>
-			<p class="hx-job__lead"><?php echo esc_html( $job['summary'] ); ?></p>
-			<?php if ( ! empty( $job['bonus'] ) ) : ?>
-				<p class="hx-job__bonus"><?php echo esc_html( $job['bonus'] ); ?></p>
-			<?php endif; ?>
-			<div class="hx-job__actions">
-				<a class="hx-btn hx-btn--gold" href="#hx-apply" data-hx-scroll>Apply Now</a>
-				<a class="hx-btn hx-btn--ghost" href="#hx-role" data-hx-scroll>Explore the Role</a>
-			</div>
-		</div>
-	</section>
+	<?php echo hx_design_banner( $job['title'], 'Apply Now', '#hx-apply', false, $job['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<div class="hx-page-intro">
+		<p class="hx-lp__kicker">Careers &middot; <?php echo esc_html( $job['department'] ); ?> &middot; <?php echo esc_html( $job['location'] ); ?></p>
+		<p><?php echo esc_html( $job['summary'] ); ?></p>
+		<?php if ( ! empty( $job['bonus'] ) ) : ?>
+			<strong><?php echo esc_html( $job['bonus'] ); ?></strong>
+		<?php endif; ?>
+		<a href="#hx-role" data-hx-scroll>Explore the Role</a>
+	</div>
 
 	<!-- Facts strip -->
 	<div class="hx-job__facts-wrap">

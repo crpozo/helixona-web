@@ -85,7 +85,29 @@ function hx_landing_get_data( $slug = null ) {
 	}
 	$slug     = sanitize_key( (string) $slug );
 	$landings = hx_landing_get_all();
-	return isset( $landings[ $slug ] ) ? $landings[ $slug ] : null;
+	if ( ! isset( $landings[ $slug ] ) ) {
+		return null;
+	}
+	// Filter only the rendered copy. The original landing data still drives page creation.
+	$data = $landings[ $slug ];
+	foreach ( $data['sections'] ?? [] as $i => $section ) {
+		if ( 'tiles' !== ( $section['type'] ?? '' ) ) {
+			continue;
+		}
+		$items = array_filter( $section['items'], function ( $item ) {
+			return ! hx_hidden_page_url( $item['url'] ?? '' );
+		} );
+		if ( ! $items ) {
+			unset( $data['sections'][ $i ] );
+			continue;
+		}
+		if ( 'find-your-path' === $slug && 'paths' === ( $section['id'] ?? '' ) && count( $items ) !== count( $section['items'] ) ) {
+			$data['sections'][ $i ]['heading'] = 'Explore Your Care Options';
+			$data['seo_description']           = 'Explore ways to begin care at Helixona, a treatment-focused medical facility in Irvine.';
+		}
+		$data['sections'][ $i ]['items'] = array_values( $items );
+	}
+	return $data;
 }
 
 /**
@@ -1010,6 +1032,9 @@ function hx_search_best_matches( $query ) {
 
 /** Resolve a map target to [ title, url, text, id ]; null if its page isn't published. */
 function hx_search_target( $target ) {
+	if ( hx_hidden_page_url( $target['page'] ?? $target['url'] ?? '' ) ) {
+		return null;
+	}
 	if ( ! empty( $target['page'] ) ) {
 		$page = get_page_by_path( $target['page'], OBJECT, 'page' );
 		if ( ! $page || 'publish' !== $page->post_status ) {

@@ -1299,6 +1299,7 @@ add_action( 'wp_head', 'hx_job_print_meta', 6 );
 define( 'HX_SERVICE_TEMPLATE', 'page-templates/service-page.php' );
 
 // Website 2026 · stage 1: landing pages, new header menu, redirects (dormant until switched on in Settings → Reading).
+require_once get_stylesheet_directory() . '/inc/hidden-pages.php';
 require_once get_stylesheet_directory() . '/inc/website-2026.php';
 // Become a Patient page + intake form (replaces the Typeform link).
 require_once get_stylesheet_directory() . '/inc/become-a-patient.php';
@@ -1307,6 +1308,9 @@ require_once get_stylesheet_directory() . '/inc/community-calendar.php';
 require_once get_stylesheet_directory() . '/inc/holiday-popup.php';
 // Grand Opening & Open House, January 22, 2027: page + header icon.
 require_once get_stylesheet_directory() . '/inc/open-house.php';
+require_once get_stylesheet_directory() . '/inc/design-system.php';
+require_once get_stylesheet_directory() . '/inc/advanced-diagnostics.php';
+require_once get_stylesheet_directory() . '/inc/blog-images.php';
 require_once get_stylesheet_directory() . '/inc/soli-widget.php';
 // One-time content fixes (blog links, InnerFlow retired, titles…) (Dec 2026).
 require_once get_stylesheet_directory() . '/inc/content-review-2026-12.php';

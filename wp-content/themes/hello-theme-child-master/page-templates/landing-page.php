@@ -42,21 +42,40 @@ $hx_tick = '<span class="hx-tick" aria-hidden="true"></span>';
 <main id="content" class="hx-job hx-lp">
 
 	<!-- Hero -->
-	<section class="hx-job__hero<?php echo empty( $lp['hero_image'] ) ? ' hx-lp__hero--plain' : ''; ?><?php echo ! empty( $lp['hero_video'] ) ? ' hx-lp__hero--video' : ''; ?>" id="hx-hero"<?php if ( ! empty( $lp['hero_image'] ) ) : ?> style="background-image:url('<?php echo esc_url( $lp['hero_image'] ); ?>');"<?php endif; ?>>
-		<?php if ( ! empty( $lp['hero_video'] ) ) : ?>
-			<video class="hx-lp__hero-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"<?php if ( ! empty( $lp['hero_image'] ) ) : ?> poster="<?php echo esc_url( $lp['hero_image'] ); ?>"<?php endif; ?>>
-				<source src="<?php echo esc_url( $lp['hero_video'] ); ?>" type="video/mp4">
-			</video>
-		<?php endif; ?>
-		<div class="hx-job__hero-inner">
-			<?php if ( ! empty( $lp['eyebrow'] ) ) : ?>
-				<p class="hx-job__eyebrow"><?php echo esc_html( $lp['eyebrow'] ); ?></p>
-			<?php endif; ?>
-			<h1 class="hx-job__title"><?php echo esc_html( $lp['title'] ); ?></h1>
-			<?php echo hx_landing_text( $lp['lead'] ?? '', 'p', 'hx-job__lead' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-			<?php echo hx_landing_buttons( $lp['ctas'] ?? [] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<?php
+	$hx_ctas  = $lp['ctas'] ?? [];
+	$hx_first = array_shift( $hx_ctas ) ?: [ 'label' => 'Request To Be A Patient', 'url' => '/become-a-patient/' ];
+	echo hx_design_banner( $lp['title'], $hx_first['label'], hx_landing_url( $hx_first['url'] ), false, $lp['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	$hx_lead = hx_landing_text( $lp['lead'] ?? '', 'p', 'hx-job__p' );
+	// When introductory copy is still pending, place the secondary action
+	// with the care options rather than in an otherwise empty section.
+	if ( ! $hx_lead && $hx_ctas ) {
+		foreach ( $lp['sections'] as $key => $section ) {
+			if ( 'tiles' === $section['type'] ) {
+				foreach ( $hx_ctas as $action ) {
+					$lp['sections'][ $key ]['items'][] = [
+						'title' => $action['label'],
+						'url'   => $action['url'],
+						'label' => 0 === strpos( $action['url'], 'tel:' ) ? 'Call' : 'Get Started',
+					];
+				}
+			} elseif ( 'cta' === $section['type'] ) {
+				$lp['sections'][ $key ]['ctas'] = array_merge( $section['ctas'] ?? [], $hx_ctas );
+			} else {
+				continue;
+			}
+			$hx_ctas = [];
+			break;
+		}
+	}
+	if ( $hx_lead || $hx_ctas ) : ?>
+		<div class="hx-page-intro">
+			<?php echo $hx_lead; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php foreach ( $hx_ctas as $hx_link ) : ?>
+				<a href="<?php echo esc_url( hx_landing_url( $hx_link['url'] ) ); ?>"><?php echo esc_html( $hx_link['label'] ); ?></a>
+			<?php endforeach; ?>
 		</div>
-	</section>
+	<?php endif; ?>
 
 	<?php
 	$hx_alt = 0;

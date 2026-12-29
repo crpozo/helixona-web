@@ -1,0 +1,154 @@
+/* Retain the embedded widget's borders, pictograms and decorative frames. */
+body.hxds-about main .hlx-about {
+	--gold: var(--hxds-gold);
+	--gold-deep: var(--hxds-bronze);
+	--ink: var(--hxds-ink);
+	--body: var(--hxds-text);
+	--bg-cream: var(--hxds-cream);
+	font: 400 1rem/1.75 var(--hxds-sans);
+	overflow-wrap: anywhere;
+}
+
+body.hxds-about main .hlx-about > section {
+	padding: var(--hxds-section) 0;
+}
+
+body.hxds-about main .hlx-about > :is(.hlx-hero, .hlx-team, .hlx-different) {
+	padding-bottom: 0;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-wrap, .hlx-accent-card) {
+	width: min(var(--hxds-max), 100% - 2 * var(--hxds-gutter));
+	max-width: none;
+	padding: 0;
+}
+
+body.hxds-about main :is(.hlx-hero, .hlx-why) .hlx-wrap,
+body.hxds-about main .hlx-about .hlx-split > div:last-child,
+body.hxds-about main .hlx-about :is(.hlx-section-head, .hlx-different-inner, .hlx-accent-card) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--hxds-stack);
+	justify-items: center;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-rule, .hlx-quote, .hlx-btn, h1, h2, p) {
+	margin: 0;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-hero, .hlx-why, .hlx-accent, .hlx-different) p {
+	max-width: 65ch;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-intro, .hlx-why p:not([class])) {
+	line-height: 1.75;
+}
+
+/* The introductory heading sits below the page title. */
+body.hxds-about main .hlx-about .hlx-hero :is(h1, h2) {
+	font-size: var(--hxds-h2);
+	line-height: var(--hxds-h2-lh);
+}
+
+body.hxds-about main .hlx-about .hlx-hero .hlx-line2 {
+	display: block;
+	color: var(--hxds-bronze);
+	font-style: normal;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-quote, .hlx-subtitle, .hlx-team-closing, .hlx-signature) {
+	font: 400 var(--hxds-lead)/var(--hxds-lead-lh) var(--hxds-serif);
+	color: var(--hxds-ink);
+}
+
+body.hxds-about main .hlx-about .hlx-split {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: var(--hxds-split-gap);
+}
+
+body.hxds-about main .hlx-about .hlx-split > div:last-child {
+	justify-items: start;
+}
+
+body.hxds-about main .hlx-about .hlx-accent {
+	background-position: center;
+	background-size: cover;
+	padding-block: var(--hxds-gutter);
+}
+
+body.hxds-about main .hlx-about .hlx-accent-card {
+	padding: var(--hxds-hero-pad) var(--hxds-gutter);
+}
+
+body.hxds-about main .hlx-about .hlx-lede em {
+	font-family: var(--hxds-serif);
+}
+
+body.hxds-about main .hlx-about :is(.hlx-icons, .hlx-team-grid) {
+	width: 100%;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--hxds-grid-gap);
+	margin: var(--hxds-stack) auto;
+}
+
+/* Three inline font sizes are set on these headings by the HTML widget. */
+body.hxds-about main .hlx-about .hlx-icons h3 {
+	font-size: var(--hxds-h3) !important;
+}
+
+body.hxds-about main .hlx-about :is(.hlx-member-mark, .hlx-member-role, .hlx-eyebrow-italic) {
+	font: 700 .75rem/1.5 var(--hxds-sans);
+	letter-spacing: .16em;
+	text-transform: uppercase;
+	color: var(--hxds-bronze);
+}
+
+body.hxds-about main .hlx-about :is(.hlx-icon, .hlx-check) {
+	color: var(--hxds-bronze);
+}
+
+body.hxds-about main .hlx-about .hlx-section-head {
+	margin-bottom: var(--hxds-split-gap);
+}
+
+body.hxds-about main .hlx-about .hlx-member {
+	padding: 2.5rem var(--hxds-grid-gap);
+}
+
+body.hxds-about main .hlx-about .hlx-member-emblem span {
+	font-family: var(--hxds-serif);
+	color: var(--hxds-ink);
+}
+
+body.hxds-about main .hlx-about .hlx-member-name {
+	font-size: var(--hxds-h4);
+	line-height: var(--hxds-h4-lh);
+	word-spacing: normal;
+	margin-bottom: .75rem;
+}
+
+body.hxds-about main .hlx-about .hlx-team-closing {
+	margin-inline: auto;
+}
+
+body.hxds-about main .hlx-about .hlx-checklist {
+	width: 100%;
+	max-width: 65ch;
+	margin: 0;
+}
+
+@media (max-width: 1024px) {
+
+	body.hxds-about main .hlx-about :is(.hlx-split, .hlx-team-grid) {
+		grid-template-columns: minmax(0, 1fr);
+		max-width: 40rem;
+		margin-inline: auto;
+	}
+}
+
+@media (max-width: 767px) {
+
+	body.hxds-about main .hlx-about .hlx-icons {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
