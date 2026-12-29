@@ -163,7 +163,7 @@
 		if (now === stuck) { return; }
 		stuck = now;
 		document.body.classList.toggle('hx-header-stuck', now);
-		/* After the padding transition: re-measure, and let header scripts (holiday tree) re-place their bits
+		/* After the padding transition: re-measure, and let header scripts (Open House icon) re-place their bits
 		   (their own event, not "resize", so nothing else on the page re-runs). */
 		clearTimeout(settle);
 		settle = setTimeout(function () { measure(); window.dispatchEvent(new Event('hx:header-resize')); }, 300);

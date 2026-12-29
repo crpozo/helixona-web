@@ -13,8 +13,7 @@
  *
  * The date is worked out in the browser (assets/js/holiday-popup.js) so a cached page never
  * shows yesterday's graphic. Preview any day with ?xmas=1 … ?xmas=12, or ?xmas=13 (summary).
- * Header: a small animated Christmas tree next to "Book Now" (Dec 1–25) links to /holiday-specials/,
- * which lists the specials unlocked so far (page-templates/holiday-specials.php).
+ * The specials unlocked so far are listed on /holiday-specials/ (page-templates/holiday-specials.php).
  * Turn the whole thing off with define( 'HX_XMAS_POPUP', false ); in wp-config.php.
  *
  * @package HelloElementorChild
@@ -107,7 +106,6 @@ function hx_xmas_items() {
 
 /* --------------------------------------------------------------------------
    Holiday Specials page (/holiday-specials/): the specials unlocked so far.
-   The header's Christmas tree (assets/js/holiday-tree.js) links to it.
    -------------------------------------------------------------------------- */
 
 define( 'HX_XMAS_PAGE_SLUG', 'holiday-specials' );
@@ -166,30 +164,7 @@ add_filter( 'body_class', function ( $classes ) {
 		$classes[] = 'hx-landing-page';
 		$classes[] = 'hx-holiday-specials-page';
 	}
-	/*
-	 * The header's holiday layout (holiday-popup.css) is in the HTML from the start instead of being
-	 * switched on by the script after the page shows, so the menu is drawn in its final place.
-	 * hx-xmas-wide only does anything at 1500px and up; holiday-tree.js still takes it away when the
-	 * header turns out to be too narrow, or when it is not the season on the visitor's calendar.
-	 */
-	if ( hx_xmas_should_load() && ( hx_xmas_tree_day() || hx_xmas_preview() ) ) {
-		$classes[] = 'hx-xmas-on';
-		$classes[] = 'hx-xmas-wide';
-	}
 	return $classes;
-} );
-
-/** Dec 1–25 on the server (California time): the days the header tree is shown. */
-function hx_xmas_tree_day() {
-	$ymd = ( new DateTime( 'now', new DateTimeZone( HX_XMAS_TZ ) ) )->format( 'Y-m-d' );
-	return $ymd >= ( HX_XMAS_YEAR . '-12-01' ) && $ymd <= ( HX_XMAS_YEAR . '-12-25' );
-}
-
-/* Right after the header's HTML: put the tree and the "Holiday Specials" button in it before it is drawn. */
-add_action( 'elementor/theme/after_do_header', function () {
-	if ( hx_xmas_should_load() ) {
-		echo '<script>window.hxTreeBoot&&window.hxTreeBoot();</script>' . "\n";
-	}
 } );
 
 /** Roughly "is it the season" on the server (a day of margin each side; the browser decides the exact day). */
@@ -234,9 +209,6 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'hx-holiday-popup', $dir . '/assets/css/holiday-popup.css', [], hx_asset_ver( 'assets/css/holiday-popup.css' ) );
 	// In the <head>, deferred: it is fetched while the page is still arriving and runs the moment the HTML is parsed.
 	wp_enqueue_script( 'hx-holiday-popup', $dir . '/assets/js/holiday-popup.js', [], hx_asset_ver( 'assets/js/holiday-popup.js' ), [ 'in_footer' => false, 'strategy' => 'defer' ] );
-	// The header's Christmas tree (+ the zoom on the Holiday Specials page). In the <head> and not deferred,
-	// so it is ready when the page calls it right after the header (above). It only needs window.HX_XMAS.
-	wp_enqueue_script( 'hx-holiday-tree', $dir . '/assets/js/holiday-tree.js', [], hx_asset_ver( 'assets/js/holiday-tree.js' ), [ 'in_footer' => false ] );
 	if ( hx_xmas_is_specials_page() ) {
 		wp_enqueue_style( 'hx-job-landing', $dir . '/assets/css/job-landing.css', [ 'hello-elementor-child-style' ], hx_asset_ver( 'assets/css/job-landing.css' ) );
 		wp_enqueue_style( 'hx-landing-page', $dir . '/assets/css/landing-page.css', [ 'hx-job-landing' ], hx_asset_ver( 'assets/css/landing-page.css' ) );
@@ -250,8 +222,6 @@ add_action( 'wp_enqueue_scripts', function () {
 		'preview'   => hx_xmas_preview(),
 		'onSpecials' => hx_xmas_is_specials_page(),
 		'bookUrl'   => home_url( '/booking/' ),
-		'specialsUrl'   => home_url( '/' . HX_XMAS_PAGE_SLUG . '/' ),
-		'specialsLabel' => 'Holiday Specials',
 		'bookLabel' => 'Book Now',
 		'cookie'    => 'hx_xmas_' . HX_XMAS_YEAR,
 		'path'      => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
