@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 return [
 	'title'           => 'Plan of Care Access Pass',
+	'hero_image'      => 'https://helixona.com/wp-content/uploads/2025/08/4a4e8a94ca76ac84b611c9b40b1a6d1312fed3a1-scaled.jpg',
 	'eyebrow'         => 'Programs & Access',
 	'lead'            => [ 'slot' => 'One sentence: what the Access Pass is for (qualifying doctor-recommended plan-of-care cash therapies).' ],
 	'seo_description' => 'The Helixona Plan of Care Access Pass: access to qualifying doctor-recommended plan-of-care therapies. Not concierge medicine.',
@@ -50,7 +51,7 @@ return [
 		[
 			'type'    => 'tiles',
 			'id'      => 'other-options',
-			'variant' => 'dark',
+			'variant' => '',
 			'heading' => 'Other Ways to Access Care',
 			'items'   => [
 				[
