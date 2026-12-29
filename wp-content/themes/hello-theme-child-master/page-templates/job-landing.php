@@ -43,7 +43,7 @@ $hx_max_mb = ! empty( $job['resume_max_mb'] ) ? (int) $job['resume_max_mb'] : 10
 <main id="content" class="hx-job">
 
 	<!-- Hero -->
-	<?php echo hx_design_banner( $job['title'], 'Apply Now', '#hx-apply' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<?php echo hx_design_banner( $job['title'], 'Apply Now', '#hx-apply', false, $job['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<div class="hx-page-intro">
 		<p class="hx-lp__kicker">Careers &middot; <?php echo esc_html( $job['department'] ); ?> &middot; <?php echo esc_html( $job['location'] ); ?></p>
 		<p><?php echo esc_html( $job['summary'] ); ?></p>

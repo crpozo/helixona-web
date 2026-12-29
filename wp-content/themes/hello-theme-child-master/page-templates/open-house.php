@@ -50,11 +50,11 @@ get_header();
 	<?php
 	$hx_title = 'A Celebration of Health & Healing';
 	if ( $hx_over ) :
-		echo hx_design_banner( $hx_title, 'See Upcoming Events', home_url( '/community-calendar/' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo hx_design_banner( $hx_title, 'See Upcoming Events', home_url( '/community-calendar/' ), false, HX_OH_PHOTO ); // phpcs:ignore WordPress.Security.EscapeOutput
 		?>
 		<p class="hx-page-intro">Our open house has ended. Thank you to everyone who came to celebrate with us.</p>
 	<?php else : ?>
-		<?php echo hx_design_banner( $hx_title, 'Reserve Your Free Spot', HX_OH_TICKETS, true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+		<?php echo hx_design_banner( $hx_title, 'Reserve Your Free Spot', HX_OH_TICKETS, true, HX_OH_PHOTO ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		<div class="hx-page-intro">
 			<p class="hx-lp__kicker">Grand Opening &amp; Open House</p>
 			<p>Join us in Irvine on Friday, January&nbsp;22, from 2&nbsp;to&nbsp;6&nbsp;PM for talks, live demonstrations and tours of our Advanced Medical Treatment Facility.</p>

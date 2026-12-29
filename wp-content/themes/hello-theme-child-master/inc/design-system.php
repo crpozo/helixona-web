@@ -11,10 +11,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** One accessible title and one primary action, as on Our Services. */
-function hx_design_banner( $title, $label, $url, $new_tab = false ) {
+function hx_design_banner( $title, $label, $url, $new_tab = false, $image = '' ) {
 	$length = strlen( wp_strip_all_tags( $title ) );
 	$size   = $length > 72 ? ' hx-banner--long' : ( $length > 36 ? ' hx-banner--medium' : '' );
-	return '<section id="hx-hero" class="hx-banner' . $size . '" aria-labelledby="hx-page-title">'
+	$photo  = $image ? ' style="--hx-banner-photo:url(&quot;' . esc_url( $image ) . '&quot;)"' : '';
+	return '<section id="hx-hero" class="hx-banner' . $size . '" aria-labelledby="hx-page-title"' . $photo . '>'
 		. '<div class="hx-banner__inner"><h1 id="hx-page-title">' . esc_html( $title ) . '</h1>'
 		. '<a class="hx-banner__action" href="' . esc_url( $url ) . '"'
 		. ( $new_tab ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $label ) . '</a>'
@@ -85,7 +86,12 @@ function hx_design_elementor( $html ) {
 
 	$title  = trim( wp_strip_all_tags( $heading[1] ) );
 	$action = hx_design_banner_action( $row );
-	$banner = hx_design_banner( $title, ...$action );
+	// Preserve the live container, including Elementor's per-page background, overlay,
+	// mobile image and slideshow settings. Only replace the contents of the row.
+	$frame = new WP_HTML_Tag_Processor( $opening );
+	$frame->next_tag();
+	$frame->add_class( 'hx-banner-frame' );
+	$banner = $frame->get_updated_html() . hx_design_banner( $title, ...$action ) . '</div>';
 	// The careers and provider banners also contain introductory copy.
 	if ( preg_match( '~<(h2|p)\b[^>]*>(.*?)</\1>~s', $row, $intro ) ) {
 		$banner .= '<p class="hx-page-intro">' . esc_html( trim( wp_strip_all_tags( $intro[2] ) ) ) . '</p>';
@@ -119,7 +125,12 @@ function hx_design_content( $content ) {
 			$content = preg_replace_callback(
 				'~<header id="hx-hero" class="hx-hero hx-section-hero">.*?<h1[^>]*>(.*?)</h1>(.*?)</header>~s',
 				function ( $match ) {
-					return hx_design_banner( wp_strip_all_tags( $match[1] ), 'Explore the Roadmap', '#hx-core-framework' )
+					// Retain the background defined in the original roadmap widget.
+					$banner = hx_design_banner( wp_strip_all_tags( $match[1] ), 'Explore the Roadmap', '#hx-core-framework' );
+					$tags = new WP_HTML_Tag_Processor( $banner );
+					$tags->next_tag( 'section' );
+					$tags->add_class( 'hx-hero' );
+					return $tags->get_updated_html()
 						. '<div class="hx-page-intro">' . $match[2] . '</div>';
 				},
 				$content, 1
@@ -169,7 +180,7 @@ add_action( 'wp', function () {
 	}
 
 	add_filter( 'body_class', function ( $classes ) use ( $variant ) {
-		$classes[] = 'hxds-pilot';
+		$classes[] = 'hxds';
 		$classes[] = 'hxds-' . $variant;
 		return $classes;
 	} );
@@ -177,10 +188,10 @@ add_action( 'wp', function () {
 	add_action( 'wp_enqueue_scripts', function () use ( $variant ) {
 		$base = 'assets/css/design-system.css';
 		$dir  = get_stylesheet_directory_uri() . '/';
-		wp_enqueue_style( 'hx-design-pilot', $dir . $base, [ 'hello-elementor-child-style', 'fuentes-personalizadas' ], hx_asset_ver( $base ) );
+		wp_enqueue_style( 'hx-design-system', $dir . $base, [ 'hello-elementor-child-style', 'fuentes-personalizadas' ], hx_asset_ver( $base ) );
 		if ( in_array( $variant, [ 'about', 'event', 'landings', 'article' ], true ) ) {
 			$page = 'assets/css/design-' . $variant . '.css';
-			wp_enqueue_style( 'hx-design-' . $variant, $dir . $page, [ 'hx-design-pilot' ], hx_asset_ver( $page ) );
+			wp_enqueue_style( 'hx-design-' . $variant, $dir . $page, [ 'hx-design-system' ], hx_asset_ver( $page ) );
 		}
 	}, 60 );
 } );

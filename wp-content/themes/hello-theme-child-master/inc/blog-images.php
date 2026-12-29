@@ -79,7 +79,7 @@ function hx_blog_card_photos( $html ) {
 }
 
 add_action( 'wp', function () {
-	if ( ! is_home() || is_front_page() || is_admin() || is_feed() || is_embed() || is_preview()
+	if ( ( ! is_home() && ! is_archive() ) || is_front_page() || is_admin() || is_feed() || is_embed() || is_preview()
 		|| is_customize_preview() || isset( $_GET['elementor-preview'] ) || wp_doing_ajax() ) {
 		return;
 	}

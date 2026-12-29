@@ -45,8 +45,29 @@ $hx_tick = '<span class="hx-tick" aria-hidden="true"></span>';
 	<?php
 	$hx_ctas  = $lp['ctas'] ?? [];
 	$hx_first = array_shift( $hx_ctas ) ?: [ 'label' => 'Request To Be A Patient', 'url' => '/become-a-patient/' ];
-	echo hx_design_banner( $lp['title'], $hx_first['label'], hx_landing_url( $hx_first['url'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo hx_design_banner( $lp['title'], $hx_first['label'], hx_landing_url( $hx_first['url'] ), false, $lp['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	$hx_lead = hx_landing_text( $lp['lead'] ?? '', 'p', 'hx-job__p' );
+	// When introductory copy is still pending, place the secondary action
+	// with the care options rather than in an otherwise empty section.
+	if ( ! $hx_lead && $hx_ctas ) {
+		foreach ( $lp['sections'] as $key => $section ) {
+			if ( 'tiles' === $section['type'] ) {
+				foreach ( $hx_ctas as $action ) {
+					$lp['sections'][ $key ]['items'][] = [
+						'title' => $action['label'],
+						'url'   => $action['url'],
+						'label' => 0 === strpos( $action['url'], 'tel:' ) ? 'Call' : 'Get Started',
+					];
+				}
+			} elseif ( 'cta' === $section['type'] ) {
+				$lp['sections'][ $key ]['ctas'] = array_merge( $section['ctas'] ?? [], $hx_ctas );
+			} else {
+				continue;
+			}
+			$hx_ctas = [];
+			break;
+		}
+	}
 	if ( $hx_lead || $hx_ctas ) : ?>
 		<div class="hx-page-intro">
 			<?php echo $hx_lead; // phpcs:ignore WordPress.Security.EscapeOutput ?>

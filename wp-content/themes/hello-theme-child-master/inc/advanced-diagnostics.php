@@ -23,7 +23,7 @@ add_action( 'wp', function () {
 
 	add_action( 'wp_enqueue_scripts', function () {
 		$file = 'assets/css/advanced-diagnostics.css';
-		wp_enqueue_style( 'hx-advanced-diagnostics', get_stylesheet_directory_uri() . '/' . $file, [ 'hx-design-pilot' ], hx_asset_ver( $file ) );
+		wp_enqueue_style( 'hx-advanced-diagnostics', get_stylesheet_directory_uri() . '/' . $file, [ 'hx-design-system' ], hx_asset_ver( $file ) );
 	}, 70 );
 	add_filter( 'the_content', 'hx_advanced_diagnostics_content', 90 );
 } );

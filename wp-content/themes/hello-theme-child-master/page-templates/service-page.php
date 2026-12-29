@@ -40,7 +40,7 @@ $hx_tick = '<span class="hx-tick" aria-hidden="true"></span>';
 	<!-- Hero -->
 	<?php
 	$hx_cta = $svc['cta_primary'] ?? [ 'label' => 'Book a Therapy', 'url' => home_url( '/booking/' ) ];
-	echo hx_design_banner( $svc['title'], $hx_cta['label'], $hx_cta['url'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo hx_design_banner( $svc['title'], $hx_cta['label'], $hx_cta['url'], false, $svc['hero_image'] ?? '' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	?>
 	<div class="hx-page-intro">
 		<?php if ( ! empty( $svc['eyebrow'] ) ) : ?><p class="hx-lp__kicker"><?php echo esc_html( $svc['eyebrow'] ); ?></p><?php endif; ?>
