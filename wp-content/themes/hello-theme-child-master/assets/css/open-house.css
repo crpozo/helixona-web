@@ -1,5 +1,5 @@
-/* Helixona – Grand Opening & Open House: header icon (every page) and the /open-house/ page.
-   inc/open-house.php · assets/js/open-house.js · page-templates/open-house.php */
+/* Helixona – Grand Opening & Open House: header icon (every page).
+   inc/open-house.php · assets/js/open-house.js · page styles in open-house-page.css */
 
 /* ==========================================================================
    Open House icon next to the header's "Book Now" (assets/js/open-house.js)
@@ -53,7 +53,7 @@
 .hx-door__tip {
 	position: absolute;
 	top: calc(100% + 12px);
-	right: -4px;
+	right: 0;
 	z-index: 1000;
 	display: block;
 	padding: 9px 14px;
@@ -74,7 +74,7 @@
 	content: "";
 	position: absolute;
 	top: -5px;
-	right: 20px;
+	right: 16px;
 	width: 8px;
 	height: 8px;
 	background: inherit;
@@ -187,47 +187,4 @@
 	body.hx-hs-on:not(.hx-hs-wide) [data-elementor-type="header"] .hx-hs-row { column-gap: 10px !important; }
 	body.hx-hs-on:not(.hx-hs-wide) [data-elementor-type="header"] .hx-hs-row > .elementor-widget-button { padding-left: 6px !important; padding-right: 6px !important; }
 	body.hx-hs-on:not(.hx-hs-wide) [data-elementor-type="header"] .hx-hs-row .elementor-button { letter-spacing: 4.5px !important; }
-}
-
-
-/* ==========================================================================
-   /open-house/ page (page-templates/open-house.php); the rest comes from job-landing.css / landing-page.css
-   ========================================================================== */
-.hx-oh .hx-job__hero { background-position: center bottom; }
-.hx-oh__split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
-.hx-oh__expect { margin: 28px 0 0; }
-.hx-oh__expect > div { padding: 18px 0; border-top: 1px solid var(--hx-line); }
-.hx-oh__expect dt { font-family: var(--hx-serif); font-weight: 400; font-size: 22px; line-height: 1.3; color: var(--hx-ink); }
-.hx-oh__expect dd { margin: 4px 0 0; font-size: 16.5px; line-height: 1.7; }
-.hx-oh__photos { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-.hx-oh .hx-oh__photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 5; object-fit: cover; border-radius: 0; }
-.hx-oh .hx-oh__photos img:last-child { margin-top: 48px; }
-
-#agenda { scroll-margin-top: calc(var(--hx-sticky-top, 86px) - 1px); }
-.hx-oh .hx-job__section--dark .hx-job__h2 { color: var(--hx-white); }
-.hx-oh .hx-oh__agenda-wrap { max-width: 1000px; }
-.hx-oh .hx-oh__agenda { list-style: none; margin: 36px 0 0; padding: 0; }
-.hx-oh .hx-oh__agenda li { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 32px; padding: 28px 0; border-top: 1px solid var(--hx-line-dark); }
-.hx-oh .hx-oh__time { margin: 0; padding-top: 5px; font-size: 17px; line-height: 1.4; color: var(--hx-gold); font-variant-numeric: tabular-nums; }
-.hx-oh .hx-oh__agenda .hx-job__h3 { margin: 0 0 6px; }
-.hx-oh .hx-oh__agenda p { font-size: 16.5px; line-height: 1.7; }
-.hx-oh .hx-oh__agenda .hx-oh__who { margin-bottom: 6px; color: var(--hx-gold-light); }
-
-.hx-oh__faq { margin-top: 32px; border-bottom: 1px solid var(--hx-line); }
-.hx-oh__faq details { border-top: 1px solid var(--hx-line); }
-.hx-oh__faq summary { position: relative; padding: 20px 44px 20px 0; font-size: 18px; line-height: 1.5; color: var(--hx-ink); cursor: pointer; list-style: none; }
-.hx-oh__faq summary::-webkit-details-marker { display: none; }
-.hx-oh__faq summary::after { content: "+"; position: absolute; right: 6px; top: 14px; font-size: 26px; line-height: 1.4; color: #8a6d1f; }
-.hx-oh__faq details[open] summary::after { content: "\2212"; }
-.hx-oh__faq summary:focus-visible { outline: 2px solid #8a6d1f; outline-offset: 2px; }
-.hx-oh .hx-oh__faq details p { margin: 0; padding: 0 44px 22px 0; font-size: 16.5px; line-height: 1.75; }
-.hx-oh .hx-oh__contact { margin: 28px 0 0; font-size: 16px; }
-.hx-oh .hx-job__section--cream a:not(.hx-btn) { color: var(--hx-ink); text-decoration: underline; text-underline-offset: 3px; }
-
-@media (max-width: 900px) {
-	.hx-oh__split { grid-template-columns: 1fr; gap: 44px; }
-}
-@media (max-width: 600px) {
-	.hx-oh .hx-oh__agenda li { grid-template-columns: 1fr; gap: 8px; padding: 24px 0; }
-	.hx-oh .hx-btn { width: 100%; padding-left: 16px; padding-right: 16px; letter-spacing: .2em; }
 }

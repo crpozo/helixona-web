@@ -88,12 +88,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	$dir = get_stylesheet_directory_uri();
 	if ( hx_oh_is_page() ) {
 		wp_enqueue_style( 'hx-job-landing', $dir . '/assets/css/job-landing.css', [ 'hello-elementor-child-style' ], hx_asset_ver( 'assets/css/job-landing.css' ) );
-		wp_enqueue_style( 'hx-landing-page', $dir . '/assets/css/landing-page.css', [ 'hx-job-landing' ], hx_asset_ver( 'assets/css/landing-page.css' ) );
-	}
-	if ( hx_oh_in_header() || hx_oh_is_page() ) {
-		wp_enqueue_style( 'hx-open-house', $dir . '/assets/css/open-house.css', [], hx_asset_ver( 'assets/css/open-house.css' ) );
+		wp_enqueue_style( 'hx-open-house-page', $dir . '/assets/css/open-house-page.css', [ 'hx-job-landing' ], hx_asset_ver( 'assets/css/open-house-page.css' ) );
 	}
 	if ( hx_oh_in_header() ) {
+		wp_enqueue_style( 'hx-open-house', $dir . '/assets/css/open-house.css', [], hx_asset_ver( 'assets/css/open-house.css' ) );
 		// In the <head> and not deferred, so it is ready when the page calls it right after the header (above).
 		wp_enqueue_script( 'hx-open-house', $dir . '/assets/js/open-house.js', [], hx_asset_ver( 'assets/js/open-house.js' ), [ 'in_footer' => false ] );
 		wp_add_inline_script( 'hx-open-house', 'window.HX_OPEN_HOUSE = ' . wp_json_encode( [
